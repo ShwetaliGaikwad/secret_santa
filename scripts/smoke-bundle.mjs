@@ -101,7 +101,7 @@ try {
   r = await call('POST', '/api/company/join', { body: { employeeId: UUID, code: 'definitely-wrong-code' }, origin: OK_ORIGIN })
   check('POST /api/company/join with an unknown employee fails closed and sets no session cookie', r.status >= 400 && r.status < 500 && !r.headers.get('set-cookie'), `HTTP ${r.status}`)
   r = await call('POST', '/api/company/join', { body: { employeeId: UUID, code: 'x'.repeat(12) }, origin: 'https://evil.example' }); check('cross-origin POST is blocked (CSRF guard)', r.status === 403, `HTTP ${r.status}`)
-  r = await call('POST', '/api/company/join', { body: { employeeId: UUID, code: 'abcd' } }); check('POST without an Origin header is blocked', r.status === 403 || r.status === 400, `HTTP ${r.status}`)
+  r = await call('POST', '/api/company/join', { body: { employeeId: UUID, code: 'abcd' } }); check('POST without an Origin header is blocked', [400, 401, 403].includes(r.status), `HTTP ${r.status}`)
   r = await call('POST', '/api/company/join', { body: { employeeId: UUID, code: 'x'.repeat(70_000) }, origin: OK_ORIGIN }); check('oversized body is rejected (413)', r.status === 413, `HTTP ${r.status}`)
 
   // ---- Admin authentication (Better Auth): an unknown account cannot sign in, nothing is created

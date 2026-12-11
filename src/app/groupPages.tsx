@@ -390,11 +390,11 @@ export function GroupRules() {
 
 export function GroupReveal() {
   const { group } = useCtx()
+  const candidates = useRevealCandidates(group.members, group.myMemberId)
   const { data, loading, error } = useApi<{ drawn: boolean; receiver: { displayName: string; avatar: string } | null }>(`/groups/${group.id}/my-santa`)
   if (loading) return <LoadingAnimation />
   if (error) return <p role="alert" className="font-bold text-coral">{error.message}</p>
   if (!data?.drawn || !data.receiver) return <EmptyState emoji="⏳" title="No draw yet" text="Your match appears here once the organizer runs the draw." />
-  const candidates = useRevealCandidates(group.members, group.myMemberId)
   return (
     <div className="space-y-10">
       <RevealExperience candidates={candidates} receiver={data.receiver} storageKey={`ssw-reveal:${group.id}:${group.myMemberId}`} />
