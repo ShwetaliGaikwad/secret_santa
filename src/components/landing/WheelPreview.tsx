@@ -67,8 +67,8 @@ export function WheelPreview({ embedded = false, locked = false }: { embedded?: 
             })}
           </motion.svg>
           <button type="button" onClick={start} disabled={spinning || loading || locked} aria-label={locked ? 'Wheel locked until the draw' : 'Spin the wheel'}
-            className="absolute left-1/2 top-1/2 z-10 flex h-[18%] w-[18%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-plum bg-white font-display text-[0.7rem] font-extrabold leading-tight text-bubblegum shadow-candy transition hover:scale-110 focus-visible:outline-2 disabled:opacity-80 sm:text-sm">
-            <span aria-hidden="true">🎅</span>{locked ? '🔒' : spinning ? '…' : 'START'}
+            className="absolute left-1/2 top-1/2 z-10 flex aspect-square h-auto w-[18%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-plum bg-white font-display text-[0.7rem] font-extrabold leading-tight text-bubblegum shadow-candy transition hover:scale-110 focus-visible:outline-2 disabled:opacity-80 sm:text-sm">
+            {locked ? <span aria-hidden="true" className="text-2xl leading-none">🔒</span> : <><span aria-hidden="true">🎅</span>{spinning ? '…' : 'START'}</>}
           </button>
           <p role="status" aria-live="polite" className="mt-3 text-center text-sm font-semibold text-plum/70">
             {loading ? 'Loading the participant names…'
