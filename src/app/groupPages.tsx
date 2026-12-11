@@ -32,6 +32,21 @@ const errMsg = (e: unknown, fallback = 'Something went wrong.') => (e instanceof
 function useGroupList() { return useApi<{ groups: GroupSummary[] }>('/groups') }
 
 /**
+ * Names on the reveal wheel: EVERYONE on the company directory (from the database), not only those who have joined so far,
+ * minus the viewer. Falls back to the group's members if the directory is unavailable. The wheel adds the stored receiver
+ * itself if somehow absent, so it always lands on the server-fixed match.
+ */
+function useRevealCandidates(members: GroupDetail['members'], myMemberId: string | null) {
+  const { data } = useApi<{ names: string[] }>('/company/wheel')
+  const me = members.find((m) => m.id === myMemberId)
+  const norm = (x: string) => x.trim().replace(/\s+/g, ' ').toLowerCase()
+  const avatars = new Map(members.map((m) => [norm(m.displayName), m.avatar]))
+  const names = data?.names ?? []
+  if (names.length < 2) return members.filter((m) => m.id !== myMemberId).map((m) => ({ displayName: m.displayName, avatar: m.avatar }))
+  return names.filter((n) => !me || norm(n) !== norm(me.displayName)).map((n) => ({ displayName: n, avatar: avatars.get(norm(n)) ?? '🎅' }))
+}
+
+/**
  * The wheel lives here, on the signed-in participant's Home page. Before the draw: a preview of everyone on the wheel.
  * After the draw: the real reveal wheel (one spin, lands on the recipient stored by the server).
  */
@@ -39,14 +54,14 @@ function HomeWheel({ group }: { group: GroupSummary }) {
   const drawn = group.status === 'draw_completed' || group.status === 'completed'
   const { data: detail } = useApi<GroupDetail>(drawn ? `/groups/${group.id}` : null)
   const { data: santa, loading, error } = useApi<{ drawn: boolean; receiver: { displayName: string; avatar: string } | null }>(drawn ? `/groups/${group.id}/my-santa` : null)
+  const candidates = useRevealCandidates(detail?.members ?? [], detail?.myMemberId ?? null)
   if (!drawn) return <div className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft"><WheelPreview embedded locked /></div>
   if (loading || !detail) return <LoadingAnimation />
   if (error || !santa?.receiver) return <p role="alert" className="font-bold text-coral">We could not load your match. <button type="button" className="underline" onClick={() => invalidateAll()}>Try again</button></p>
-  const others = detail.members.filter((m) => m.id !== detail.myMemberId).map((m) => ({ displayName: m.displayName, avatar: m.avatar }))
   return (
     <section aria-labelledby="home-wheel" className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft">
       <h2 id="home-wheel" className="mb-4 text-3xl">Spin the Wonder Wheel</h2>
-      <RevealExperience candidates={others} receiver={santa.receiver} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
+      <RevealExperience candidates={candidates} receiver={santa.receiver} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
     </section>
   )
 }
@@ -379,10 +394,10 @@ export function GroupReveal() {
   if (loading) return <LoadingAnimation />
   if (error) return <p role="alert" className="font-bold text-coral">{error.message}</p>
   if (!data?.drawn || !data.receiver) return <EmptyState emoji="⏳" title="No draw yet" text="Your match appears here once the organizer runs the draw." />
-  const others = group.members.filter((m) => m.id !== group.myMemberId).map((m) => ({ displayName: m.displayName, avatar: m.avatar }))
+  const candidates = useRevealCandidates(group.members, group.myMemberId)
   return (
     <div className="space-y-10">
-      <RevealExperience candidates={others} receiver={data.receiver} storageKey={`ssw-reveal:${group.id}:${group.myMemberId}`} />
+      <RevealExperience candidates={candidates} receiver={data.receiver} storageKey={`ssw-reveal:${group.id}:${group.myMemberId}`} />
       <TheirWishlist groupId={group.id} currency={group.currency} />
       <RecipientPreferences groupId={group.id} />
       <FestiveButton variant="lavender" to={`/gift-genie?group=${group.id}`}>Ask the Gift Genie 🧞</FestiveButton>
