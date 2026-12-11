@@ -1,0 +1,975 @@
+{
+  "categories": {
+    "stationery": {
+      "label": "Stationery & Books",
+      "c": [
+        "#2D3FA8",
+        "#7B5CFF"
+      ],
+      "pat": "#FFFFFF"
+    },
+    "technology": {
+      "label": "Technology & Gadgets",
+      "c": [
+        "#0A1F4D",
+        "#1F7AE0"
+      ],
+      "pat": "#7FD3FF"
+    },
+    "personalized": {
+      "label": "Personalized Gifts",
+      "c": [
+        "#B3125C",
+        "#FF5FA2"
+      ],
+      "pat": "#FFD6E8"
+    },
+    "food": {
+      "label": "Food & Chocolates",
+      "c": [
+        "#6E2410",
+        "#F08A24"
+      ],
+      "pat": "#FFE3B0"
+    },
+    "fashion": {
+      "label": "Fashion & Accessories",
+      "c": [
+        "#41117F",
+        "#B24DFF"
+      ],
+      "pat": "#E6C9FF"
+    },
+    "home": {
+      "label": "Home & Decor",
+      "c": [
+        "#A5171F",
+        "#FF6B4A"
+      ],
+      "pat": "#FFD0C2"
+    },
+    "plants": {
+      "label": "Plants & Nature",
+      "c": [
+        "#06573A",
+        "#2FBF71"
+      ],
+      "pat": "#C6F5DA"
+    },
+    "beauty": {
+      "label": "Beauty & Self-care",
+      "c": [
+        "#C2185B",
+        "#FF8FC7"
+      ],
+      "pat": "#FFE0F0"
+    },
+    "handmade": {
+      "label": "Handmade Gifts",
+      "c": [
+        "#C2570F",
+        "#FFB938"
+      ],
+      "pat": "#FFF0C2"
+    },
+    "hobby": {
+      "label": "Experiences & Hobbies",
+      "c": [
+        "#2A1783",
+        "#00A9C2"
+      ],
+      "pat": "#B8F1FA"
+    }
+  },
+  "gifts": [
+    {
+      "slug": "hardbound-notebook",
+      "name": "Hardbound dotted notebook",
+      "description": "A sturdy A5 notebook with thick, ink-friendly dotted pages.",
+      "category": "stationery",
+      "interests": [
+        "reading",
+        "art"
+      ],
+      "price": 349,
+      "imageUrl": "/gifts/hardbound-notebook.svg"
+    },
+    {
+      "slug": "weekly-planner",
+      "name": "Weekly desk planner",
+      "description": "Tear-off weekly planner pad to keep the week on track.",
+      "category": "stationery",
+      "interests": [
+        "reading"
+      ],
+      "price": 299,
+      "imageUrl": "/gifts/weekly-planner.svg"
+    },
+    {
+      "slug": "leather-journal",
+      "name": "Faux-leather journal with strap",
+      "description": "A refillable journal with a magnetic strap and ribbon marker.",
+      "category": "stationery",
+      "interests": [
+        "reading",
+        "art",
+        "travel"
+      ],
+      "price": 599,
+      "imageUrl": "/gifts/leather-journal.svg"
+    },
+    {
+      "slug": "gel-pen-set",
+      "name": "Smooth gel pen set (12 colours)",
+      "description": "Fine-tip gel pens for notes, sketches and bullet journals.",
+      "category": "stationery",
+      "interests": [
+        "art"
+      ],
+      "price": 149,
+      "imageUrl": "/gifts/gel-pen-set.svg"
+    },
+    {
+      "slug": "bamboo-desk-organizer",
+      "name": "Bamboo desk organiser",
+      "description": "Compartments for pens, phone and sticky notes.",
+      "category": "stationery",
+      "interests": [
+        "technology"
+      ],
+      "price": 799,
+      "imageUrl": "/gifts/bamboo-desk-organizer.svg"
+    },
+    {
+      "slug": "magnetic-bookmarks",
+      "name": "Magnetic bookmark set",
+      "description": "Six colourful magnetic bookmarks that never fall out.",
+      "category": "stationery",
+      "interests": [
+        "reading"
+      ],
+      "price": 99,
+      "imageUrl": "/gifts/magnetic-bookmarks.svg"
+    },
+    {
+      "slug": "bestselling-novel",
+      "name": "Bestselling paperback novel",
+      "description": "A gripping, widely loved read for cosy evenings.",
+      "category": "stationery",
+      "interests": [
+        "reading"
+      ],
+      "price": 399,
+      "imageUrl": "/gifts/bestselling-novel.svg"
+    },
+    {
+      "slug": "colour-pencil-tin",
+      "name": "Colouring pencil tin (36)",
+      "description": "Richly pigmented pencils in a reusable tin.",
+      "category": "stationery",
+      "interests": [
+        "art"
+      ],
+      "price": 449,
+      "imageUrl": "/gifts/colour-pencil-tin.svg"
+    },
+    {
+      "slug": "bluetooth-headphones",
+      "name": "Over-ear Bluetooth headphones",
+      "description": "Comfortable wireless headphones with deep bass and a long battery.",
+      "category": "technology",
+      "interests": [
+        "music",
+        "technology",
+        "gaming"
+      ],
+      "price": 2999,
+      "imageUrl": "/gifts/bluetooth-headphones.svg"
+    },
+    {
+      "slug": "wireless-earbuds",
+      "name": "True wireless earbuds",
+      "description": "Pocket-sized earbuds with a charging case.",
+      "category": "technology",
+      "interests": [
+        "music",
+        "fitness",
+        "technology"
+      ],
+      "price": 1499,
+      "imageUrl": "/gifts/wireless-earbuds.svg"
+    },
+    {
+      "slug": "pocket-speaker",
+      "name": "Pocket Bluetooth speaker",
+      "description": "Small, loud and splash resistant for desk or picnic.",
+      "category": "technology",
+      "interests": [
+        "music",
+        "travel"
+      ],
+      "price": 1799,
+      "imageUrl": "/gifts/pocket-speaker.svg"
+    },
+    {
+      "slug": "foldable-phone-stand",
+      "name": "Foldable phone stand",
+      "description": "Adjustable aluminium stand for video calls and recipes.",
+      "category": "technology",
+      "interests": [
+        "technology"
+      ],
+      "price": 249,
+      "imageUrl": "/gifts/foldable-phone-stand.svg"
+    },
+    {
+      "slug": "led-desk-lamp",
+      "name": "LED desk lamp with USB port",
+      "description": "Dimmable lamp with three colour temperatures and a charging port.",
+      "category": "technology",
+      "interests": [
+        "technology",
+        "reading"
+      ],
+      "price": 899,
+      "imageUrl": "/gifts/led-desk-lamp.svg"
+    },
+    {
+      "slug": "wireless-charging-pad",
+      "name": "Fast wireless charging pad",
+      "description": "Drop your phone on it and it charges. No cable fuss.",
+      "category": "technology",
+      "interests": [
+        "technology"
+      ],
+      "price": 799,
+      "imageUrl": "/gifts/wireless-charging-pad.svg"
+    },
+    {
+      "slug": "power-bank",
+      "name": "10,000 mAh power bank",
+      "description": "Slim power bank for a couple of full phone charges.",
+      "category": "technology",
+      "interests": [
+        "technology",
+        "travel"
+      ],
+      "price": 1199,
+      "imageUrl": "/gifts/power-bank.svg"
+    },
+    {
+      "slug": "braided-cable",
+      "name": "Braided 3-in-1 charging cable",
+      "description": "One tough cable for USB-C, Lightning and micro-USB.",
+      "category": "technology",
+      "interests": [
+        "technology"
+      ],
+      "price": 199,
+      "imageUrl": "/gifts/braided-cable.svg"
+    },
+    {
+      "slug": "compact-keyboard",
+      "name": "Compact mechanical keyboard",
+      "description": "Tactile, satisfying keys in a space-saving layout.",
+      "category": "technology",
+      "interests": [
+        "gaming",
+        "technology"
+      ],
+      "price": 3499,
+      "imageUrl": "/gifts/compact-keyboard.svg"
+    },
+    {
+      "slug": "smart-fitness-band",
+      "name": "Smart fitness band",
+      "description": "Tracks steps, sleep and heart rate with a week-long battery.",
+      "category": "technology",
+      "interests": [
+        "fitness",
+        "sports",
+        "technology"
+      ],
+      "price": 2499,
+      "imageUrl": "/gifts/smart-fitness-band.svg"
+    },
+    {
+      "slug": "custom-name-mug",
+      "name": "Custom name mug",
+      "description": "Ceramic mug printed with their name or a short message.",
+      "category": "personalized",
+      "interests": [
+        "cooking"
+      ],
+      "price": 349,
+      "imageUrl": "/gifts/custom-name-mug.svg"
+    },
+    {
+      "slug": "custom-photo-frame",
+      "name": "Custom photo frame",
+      "description": "A wooden frame printed with a favourite memory.",
+      "category": "personalized",
+      "interests": [
+        "photography"
+      ],
+      "price": 499,
+      "imageUrl": "/gifts/custom-photo-frame.svg"
+    },
+    {
+      "slug": "name-keychain",
+      "name": "Engraved name keychain",
+      "description": "A metal keychain engraved with a name or initials.",
+      "category": "personalized",
+      "interests": [
+        "travel"
+      ],
+      "price": 149,
+      "imageUrl": "/gifts/name-keychain.svg"
+    },
+    {
+      "slug": "personalized-notebook",
+      "name": "Personalized notebook",
+      "description": "A notebook with their name embossed on the cover.",
+      "category": "personalized",
+      "interests": [
+        "reading",
+        "art"
+      ],
+      "price": 399,
+      "imageUrl": "/gifts/personalized-notebook.svg"
+    },
+    {
+      "slug": "photo-cushion",
+      "name": "Photo cushion",
+      "description": "A soft cushion printed with a favourite photo.",
+      "category": "personalized",
+      "interests": [
+        "photography"
+      ],
+      "price": 699,
+      "imageUrl": "/gifts/photo-cushion.svg"
+    },
+    {
+      "slug": "engraved-pen",
+      "name": "Engraved metal pen",
+      "description": "A smooth pen with a laser-engraved name, in a gift box.",
+      "category": "personalized",
+      "interests": [
+        "reading"
+      ],
+      "price": 899,
+      "imageUrl": "/gifts/engraved-pen.svg"
+    },
+    {
+      "slug": "name-necklace",
+      "name": "Name necklace",
+      "description": "A delicate pendant necklace in the name of your choice.",
+      "category": "personalized",
+      "interests": [
+        "fashion"
+      ],
+      "price": 1499,
+      "imageUrl": "/gifts/name-necklace.svg"
+    },
+    {
+      "slug": "chocolate-hamper",
+      "name": "Chocolate hamper",
+      "description": "An assortment of milk, dark and filled chocolates.",
+      "category": "food",
+      "interests": [
+        "cooking"
+      ],
+      "price": 999,
+      "imageUrl": "/gifts/chocolate-hamper.svg"
+    },
+    {
+      "slug": "cookie-box",
+      "name": "Butter cookie box",
+      "description": "Freshly baked butter and chocolate-chip cookies.",
+      "category": "food",
+      "interests": [
+        "cooking"
+      ],
+      "price": 349,
+      "imageUrl": "/gifts/cookie-box.svg"
+    },
+    {
+      "slug": "candy-box",
+      "name": "Candy box",
+      "description": "Colourful sweets and candy canes for a sugar rush.",
+      "category": "food",
+      "interests": [
+        "cooking"
+      ],
+      "price": 249,
+      "imageUrl": "/gifts/candy-box.svg"
+    },
+    {
+      "slug": "festive-basket",
+      "name": "Festive gift basket",
+      "description": "A wicker basket with treats, tea and preserves.",
+      "category": "food",
+      "interests": [
+        "cooking",
+        "travel"
+      ],
+      "price": 2499,
+      "imageUrl": "/gifts/festive-basket.svg"
+    },
+    {
+      "slug": "dry-fruit-box",
+      "name": "Premium dry fruit box",
+      "description": "Almonds, cashews, pistachios and dried figs.",
+      "category": "food",
+      "interests": [
+        "cooking",
+        "fitness"
+      ],
+      "price": 1299,
+      "imageUrl": "/gifts/dry-fruit-box.svg"
+    },
+    {
+      "slug": "tea-sampler",
+      "name": "Tea sampler",
+      "description": "Six loose-leaf teas in small tins.",
+      "category": "food",
+      "interests": [
+        "cooking",
+        "reading"
+      ],
+      "price": 599,
+      "imageUrl": "/gifts/tea-sampler.svg"
+    },
+    {
+      "slug": "plum-cake",
+      "name": "Christmas plum cake",
+      "description": "A rich fruit and nut cake for the festive table.",
+      "category": "food",
+      "interests": [
+        "cooking"
+      ],
+      "price": 399,
+      "imageUrl": "/gifts/plum-cake.svg"
+    },
+    {
+      "slug": "popcorn-tin",
+      "name": "Gourmet popcorn tin",
+      "description": "Caramel, cheese and chocolate popcorn for movie nights.",
+      "category": "food",
+      "interests": [
+        "cooking"
+      ],
+      "price": 299,
+      "imageUrl": "/gifts/popcorn-tin.svg"
+    },
+    {
+      "slug": "slim-wallet",
+      "name": "Slim leather-look wallet",
+      "description": "A compact wallet with card slots and a coin pocket.",
+      "category": "fashion",
+      "interests": [
+        "fashion"
+      ],
+      "price": 799,
+      "imageUrl": "/gifts/slim-wallet.svg"
+    },
+    {
+      "slug": "canvas-tote",
+      "name": "Canvas tote bag",
+      "description": "A roomy, washable tote with a zip pocket.",
+      "category": "fashion",
+      "interests": [
+        "fashion",
+        "travel"
+      ],
+      "price": 599,
+      "imageUrl": "/gifts/canvas-tote.svg"
+    },
+    {
+      "slug": "city-backpack",
+      "name": "City backpack",
+      "description": "Water-resistant backpack with a padded laptop sleeve.",
+      "category": "fashion",
+      "interests": [
+        "travel",
+        "technology"
+      ],
+      "price": 1799,
+      "imageUrl": "/gifts/city-backpack.svg"
+    },
+    {
+      "slug": "classic-watch",
+      "name": "Classic analogue watch",
+      "description": "A clean-dial watch with a comfortable strap.",
+      "category": "fashion",
+      "interests": [
+        "fashion"
+      ],
+      "price": 2999,
+      "imageUrl": "/gifts/classic-watch.svg"
+    },
+    {
+      "slug": "soft-scarf",
+      "name": "Soft winter scarf",
+      "description": "A cosy woven scarf in a festive pattern.",
+      "category": "fashion",
+      "interests": [
+        "fashion"
+      ],
+      "price": 699,
+      "imageUrl": "/gifts/soft-scarf.svg"
+    },
+    {
+      "slug": "sunglasses",
+      "name": "Polarised sunglasses",
+      "description": "UV-protective lenses in a timeless frame.",
+      "category": "fashion",
+      "interests": [
+        "fashion",
+        "travel",
+        "sports"
+      ],
+      "price": 1299,
+      "imageUrl": "/gifts/sunglasses.svg"
+    },
+    {
+      "slug": "beanie-gloves",
+      "name": "Wool beanie and gloves set",
+      "description": "Warm matching set for chilly mornings.",
+      "category": "fashion",
+      "interests": [
+        "fashion",
+        "sports"
+      ],
+      "price": 549,
+      "imageUrl": "/gifts/beanie-gloves.svg"
+    },
+    {
+      "slug": "hair-accessory-set",
+      "name": "Hair accessory set",
+      "description": "Clips, scrunchies and bands in festive colours.",
+      "category": "fashion",
+      "interests": [
+        "fashion"
+      ],
+      "price": 199,
+      "imageUrl": "/gifts/hair-accessory-set.svg"
+    },
+    {
+      "slug": "ambient-lamp",
+      "name": "Ambient lantern lamp",
+      "description": "A warm, glowing lantern for shelves and bedside tables.",
+      "category": "home",
+      "interests": [
+        "art"
+      ],
+      "price": 1299,
+      "imageUrl": "/gifts/ambient-lamp.svg"
+    },
+    {
+      "slug": "scented-candle-trio",
+      "name": "Scented candle trio",
+      "description": "Three soy candles: vanilla, cinnamon and pine.",
+      "category": "home",
+      "interests": [
+        "cooking"
+      ],
+      "price": 699,
+      "imageUrl": "/gifts/scented-candle-trio.svg"
+    },
+    {
+      "slug": "desk-globe",
+      "name": "Wooden desk globe",
+      "description": "A decorative world globe for the study or office desk.",
+      "category": "home",
+      "interests": [
+        "travel",
+        "reading"
+      ],
+      "price": 899,
+      "imageUrl": "/gifts/desk-globe.svg"
+    },
+    {
+      "slug": "fairy-lights",
+      "name": "Warm fairy lights",
+      "description": "Ten metres of twinkling lights for any corner.",
+      "category": "home",
+      "interests": [
+        "art"
+      ],
+      "price": 349,
+      "imageUrl": "/gifts/fairy-lights.svg"
+    },
+    {
+      "slug": "boho-mirror",
+      "name": "Boho wall mirror",
+      "description": "A round mirror with a woven cane frame.",
+      "category": "home",
+      "interests": [
+        "fashion",
+        "art"
+      ],
+      "price": 1899,
+      "imageUrl": "/gifts/boho-mirror.svg"
+    },
+    {
+      "slug": "mini-christmas-tree",
+      "name": "Mini Christmas tree decor",
+      "description": "A tabletop tree with ornaments, ready to light up.",
+      "category": "home",
+      "interests": [
+        "art"
+      ],
+      "price": 499,
+      "imageUrl": "/gifts/mini-christmas-tree.svg"
+    },
+    {
+      "slug": "ceramic-vase",
+      "name": "Ceramic bud vase",
+      "description": "A hand-glazed vase for a single stem.",
+      "category": "home",
+      "interests": [
+        "art"
+      ],
+      "price": 649,
+      "imageUrl": "/gifts/ceramic-vase.svg"
+    },
+    {
+      "slug": "succulent-trio",
+      "name": "Succulent trio",
+      "description": "Three easy-care succulents in small pots.",
+      "category": "plants",
+      "interests": [
+        "art"
+      ],
+      "price": 399,
+      "imageUrl": "/gifts/succulent-trio.svg"
+    },
+    {
+      "slug": "money-plant",
+      "name": "Money plant in a pot",
+      "description": "A hardy, air-purifying indoor plant.",
+      "category": "plants",
+      "interests": [],
+      "price": 249,
+      "imageUrl": "/gifts/money-plant.svg"
+    },
+    {
+      "slug": "mini-bonsai",
+      "name": "Mini bonsai (ficus)",
+      "description": "A small bonsai with a care card.",
+      "category": "plants",
+      "interests": [
+        "art"
+      ],
+      "price": 1499,
+      "imageUrl": "/gifts/mini-bonsai.svg"
+    },
+    {
+      "slug": "herb-garden-kit",
+      "name": "Herb garden kit",
+      "description": "Grow basil, mint and coriander on a windowsill.",
+      "category": "plants",
+      "interests": [
+        "cooking"
+      ],
+      "price": 699,
+      "imageUrl": "/gifts/herb-garden-kit.svg"
+    },
+    {
+      "slug": "decorative-pot-set",
+      "name": "Decorative plant pot set",
+      "description": "Three matte pots with drainage and saucers.",
+      "category": "plants",
+      "interests": [
+        "art"
+      ],
+      "price": 549,
+      "imageUrl": "/gifts/decorative-pot-set.svg"
+    },
+    {
+      "slug": "snake-plant",
+      "name": "Snake plant",
+      "description": "Nearly unkillable and great for low light.",
+      "category": "plants",
+      "interests": [],
+      "price": 799,
+      "imageUrl": "/gifts/snake-plant.svg"
+    },
+    {
+      "slug": "terrarium-kit",
+      "name": "Glass terrarium kit",
+      "description": "Build a tiny landscape in a glass jar.",
+      "category": "plants",
+      "interests": [
+        "art"
+      ],
+      "price": 1199,
+      "imageUrl": "/gifts/terrarium-kit.svg"
+    },
+    {
+      "slug": "orchid-plant",
+      "name": "Blooming orchid",
+      "description": "An elegant orchid in a decorative pot.",
+      "category": "plants",
+      "interests": [],
+      "price": 2499,
+      "imageUrl": "/gifts/orchid-plant.svg"
+    },
+    {
+      "slug": "skincare-gift-set",
+      "name": "Skincare gift set",
+      "description": "Cleanser, serum and moisturiser in a gift box.",
+      "category": "beauty",
+      "interests": [
+        "fashion"
+      ],
+      "price": 1499,
+      "imageUrl": "/gifts/skincare-gift-set.svg"
+    },
+    {
+      "slug": "bath-kit",
+      "name": "Bath & bubble kit",
+      "description": "Bath salts, bubble bath and a loofah.",
+      "category": "beauty",
+      "interests": [],
+      "price": 999,
+      "imageUrl": "/gifts/bath-kit.svg"
+    },
+    {
+      "slug": "self-care-hamper",
+      "name": "Self-care hamper",
+      "description": "Face mask, candle, tea and bath bombs in one box.",
+      "category": "beauty",
+      "interests": [
+        "fitness"
+      ],
+      "price": 2199,
+      "imageUrl": "/gifts/self-care-hamper.svg"
+    },
+    {
+      "slug": "lip-balm-trio",
+      "name": "Lip balm trio",
+      "description": "Three nourishing, lightly tinted lip balms.",
+      "category": "beauty",
+      "interests": [
+        "fashion"
+      ],
+      "price": 199,
+      "imageUrl": "/gifts/lip-balm-trio.svg"
+    },
+    {
+      "slug": "handmade-soap-trio",
+      "name": "Handmade soap trio",
+      "description": "Cold-process soaps with natural scents.",
+      "category": "beauty",
+      "interests": [],
+      "price": 349,
+      "imageUrl": "/gifts/handmade-soap-trio.svg"
+    },
+    {
+      "slug": "aroma-diffuser",
+      "name": "Essential oil diffuser",
+      "description": "Ultrasonic diffuser with colour-changing light.",
+      "category": "beauty",
+      "interests": [
+        "fitness"
+      ],
+      "price": 1799,
+      "imageUrl": "/gifts/aroma-diffuser.svg"
+    },
+    {
+      "slug": "hair-care-set",
+      "name": "Hair brush and care set",
+      "description": "Detangling brush, silk scrunchies and a travel mirror.",
+      "category": "beauty",
+      "interests": [
+        "fashion"
+      ],
+      "price": 449,
+      "imageUrl": "/gifts/hair-care-set.svg"
+    },
+    {
+      "slug": "handmade-greeting-cards",
+      "name": "Handmade greeting cards (set of 3)",
+      "description": "Hand-painted cards with envelopes.",
+      "category": "handmade",
+      "interests": [
+        "art"
+      ],
+      "price": 149,
+      "imageUrl": "/gifts/handmade-greeting-cards.svg"
+    },
+    {
+      "slug": "crochet-amigurumi",
+      "name": "Crochet amigurumi toy",
+      "description": "A soft hand-crocheted animal friend.",
+      "category": "handmade",
+      "interests": [
+        "art"
+      ],
+      "price": 499,
+      "imageUrl": "/gifts/crochet-amigurumi.svg"
+    },
+    {
+      "slug": "crochet-coasters",
+      "name": "Crochet coaster set",
+      "description": "Four cotton coasters, crocheted by hand.",
+      "category": "handmade",
+      "interests": [
+        "art"
+      ],
+      "price": 299,
+      "imageUrl": "/gifts/crochet-coasters.svg"
+    },
+    {
+      "slug": "wind-chime",
+      "name": "Handmade shell wind chime",
+      "description": "A calming chime for a balcony or window.",
+      "category": "handmade",
+      "interests": [
+        "art",
+        "travel"
+      ],
+      "price": 899,
+      "imageUrl": "/gifts/wind-chime.svg"
+    },
+    {
+      "slug": "diy-craft-kit",
+      "name": "DIY craft kit",
+      "description": "Everything needed to make a festive decoration.",
+      "category": "handmade",
+      "interests": [
+        "art"
+      ],
+      "price": 799,
+      "imageUrl": "/gifts/diy-craft-kit.svg"
+    },
+    {
+      "slug": "painted-ornaments",
+      "name": "Hand-painted wooden ornaments",
+      "description": "Six wooden baubles painted by hand.",
+      "category": "handmade",
+      "interests": [
+        "art"
+      ],
+      "price": 399,
+      "imageUrl": "/gifts/painted-ornaments.svg"
+    },
+    {
+      "slug": "handmade-candles",
+      "name": "Handmade candle set",
+      "description": "Small-batch candles poured by hand.",
+      "category": "handmade",
+      "interests": [
+        "art",
+        "cooking"
+      ],
+      "price": 549,
+      "imageUrl": "/gifts/handmade-candles.svg"
+    },
+    {
+      "slug": "acrylic-paint-kit",
+      "name": "Acrylic painting kit",
+      "description": "Paints, brushes and two canvases for a first masterpiece.",
+      "category": "hobby",
+      "interests": [
+        "art"
+      ],
+      "price": 1499,
+      "imageUrl": "/gifts/acrylic-paint-kit.svg"
+    },
+    {
+      "slug": "gaming-mouse-pad",
+      "name": "Gaming mouse and pad",
+      "description": "Precise optical mouse with a large cloth pad.",
+      "category": "hobby",
+      "interests": [
+        "gaming",
+        "technology"
+      ],
+      "price": 1299,
+      "imageUrl": "/gifts/gaming-mouse-pad.svg"
+    },
+    {
+      "slug": "phone-photo-kit",
+      "name": "Mini tripod and phone lens kit",
+      "description": "Tripod plus clip-on wide and macro lenses.",
+      "category": "hobby",
+      "interests": [
+        "photography",
+        "travel"
+      ],
+      "price": 999,
+      "imageUrl": "/gifts/phone-photo-kit.svg"
+    },
+    {
+      "slug": "ukulele-starter",
+      "name": "Ukulele starter kit",
+      "description": "Ukulele with tuner, picks and a gig bag.",
+      "category": "hobby",
+      "interests": [
+        "music"
+      ],
+      "price": 3499,
+      "imageUrl": "/gifts/ukulele-starter.svg"
+    },
+    {
+      "slug": "harmonica",
+      "name": "Harmonica in carry case",
+      "description": "A bright-sounding harmonica for beginners and buskers.",
+      "category": "hobby",
+      "interests": [
+        "music",
+        "travel"
+      ],
+      "price": 499,
+      "imageUrl": "/gifts/harmonica.svg"
+    },
+    {
+      "slug": "jigsaw-puzzle",
+      "name": "Jigsaw puzzle (1000 pieces)",
+      "description": "A beautiful landscape puzzle for slow weekends.",
+      "category": "hobby",
+      "interests": [
+        "art"
+      ],
+      "price": 699,
+      "imageUrl": "/gifts/jigsaw-puzzle.svg"
+    },
+    {
+      "slug": "strategy-board-game",
+      "name": "Strategy board game",
+      "description": "A modern board game for 2-5 players.",
+      "category": "hobby",
+      "interests": [
+        "gaming"
+      ],
+      "price": 1999,
+      "imageUrl": "/gifts/strategy-board-game.svg"
+    },
+    {
+      "slug": "cooking-class-voucher",
+      "name": "Cooking class voucher",
+      "description": "A hands-on group class with a local chef.",
+      "category": "hobby",
+      "interests": [
+        "cooking"
+      ],
+      "price": 3000,
+      "imageUrl": "/gifts/cooking-class-voucher.svg"
+    },
+    {
+      "slug": "yoga-mat",
+      "name": "Non-slip yoga mat",
+      "description": "A cushioned mat with a carry strap.",
+      "category": "hobby",
+      "interests": [
+        "fitness",
+        "sports"
+      ],
+      "price": 999,
+      "imageUrl": "/gifts/yoga-mat.svg"
+    }
+  ]
+}

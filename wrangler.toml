@@ -1,0 +1,22 @@
+name = "secret-santa-wonderland"
+main = "worker/src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Serve the built SPA from the same origin as the API so auth cookies stay first-party.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Fail-safe default: a deploy is production unless .dev.vars overrides it locally.
+ENVIRONMENT = "production"
+# Secrets (set with `wrangler secret put`): DATABASE_URL, BETTER_AUTH_SECRET,
+# BETTER_AUTH_URL, and optionally GOOGLE_CLIENT_ID/SECRET, RESEND_API_KEY, MAIL_FROM,
+# GEMINI_API_KEY, GEMINI_MODEL, ADMIN_SETUP_CODE, and the four FIXED_ASSIGNMENT_* secrets.
+# Never put those values in this file. See DEPLOYMENT.md.
+
+[observability]
+enabled = true

@@ -1,0 +1,33 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.env
+*.local
+.env.*
+!.env.example
+.dev.vars.*
+!.dev.vars.example
+.env.production
+secrets/
+
+# generated Vercel function bundle
+api/index.js
+.vercel
+.dev-api.mjs
+.local-db
+.dev-local.mjs
+.local-demo-credentials.txt
+.local-names.json
+Access-Codes-*.pdf
+
+# local scratch / diagnostics
+.claude/
+*.tsbuildinfo
+migration-error.txt
+check-db.mjs
+inspect-db.mjs
+diagnose-0005.mjs
+migration-location.mjs
+read-history.mjs
+.wrangler

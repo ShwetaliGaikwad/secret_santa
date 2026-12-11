@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "wishlists_member_group_uq" ON "wishlists" USING btree ("owner_member_id","group_id");
