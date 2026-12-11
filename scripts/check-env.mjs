@@ -28,7 +28,7 @@ const text = new Map(targets.map((f) => [f, readFileSync(f, 'utf8')]))
 report(clientFiles.length > 0, `frontend build output found (${clientFiles.length} files)`)
 for (const k of REQUIRED.filter((x) => x.startsWith('FIXED_') || x === 'ADMIN_SETUP_CODE' || x === 'BETTER_AUTH_SECRET' || x === 'DATABASE_URL')) {
   // better-auth's client ships a generic env reader that merely NAMES BETTER_AUTH_SECRET; ignore that library pattern only.
-  const hit = clientFiles.filter((f) => text.get(f).replace(/get BETTER_AUTH_SECRET\(\)\{return \w+\(`BETTER_AUTH_SECRET`\)\}/g, '').includes(k))
+  const hit = clientFiles.filter((f) => text.get(f).replace(/get BETTER_AUTH_SECRET\(\)\{return [\w$]+\(`BETTER_AUTH_SECRET`\)\}/g, '').includes(k))
   report(hit.length === 0, `variable name ${k} does not appear in any client file`)
 }
 report(!clientFiles.some((f) => /VITE_[A-Z_]*(SECRET|KEY|TOKEN|PASSWORD|DATABASE|FIXED)/.test(text.get(f))), 'no secret-looking VITE_ variable in the client build')
