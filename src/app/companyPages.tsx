@@ -89,7 +89,7 @@ interface Overview {
   totals: { employees: number; withAccessCode: number; joined: number; notJoined: number; wishlistsStarted: number }
 }
 interface Emp { id: string; employeeCode: string; name: string; email: string | null; department: string; hasCode: boolean; joined: boolean; locked: boolean; wishlistItems: number; loggedIn: boolean; lastLogin: string | null; accountCreated: boolean; messagesSent: number; hasPreferences: boolean }
-interface Readiness { drawn: boolean; listComplete: boolean; participants: number; total?: number; waiting?: number; enoughParticipants: boolean; configurationValid: boolean; ready: boolean }
+interface Readiness { drawn: boolean; listComplete: boolean; participants: number; total?: number; waiting?: number; spun?: number; enoughParticipants: boolean; configurationValid: boolean; ready: boolean }
 interface PreviewRow { line: number; status: 'new' | 'update' | 'duplicate' | 'invalid'; reason?: string; data?: { name: string } }
 interface IssuedCode { id: string; name: string; employeeCode: string; code: string }
 
@@ -196,8 +196,7 @@ function Dashboard() {
   const issueAll = () => void run(async () => { const r = await api<{ codes: IssuedCode[] }>('/company/admin/codes', { method: 'POST' }); setCodes(r.codes) }, undefined)
   const reissue = (p: Emp) => void run(async () => { const r = await api<{ code: string }>(`/company/admin/employees/${p.id}/code`, { method: 'POST' }); setCodes([{ id: p.id, name: p.name, employeeCode: p.employeeCode, code: r.code }]) })
   const setting = (body: Record<string, unknown>, ok?: string) => run(() => api('/company/admin/settings', { method: 'PUT', body }), ok)
-  const finalize = () => run(() => api('/company/admin/draw', { method: 'POST', body: { confirm: confirmWord.trim() } }), 'The draw is final. Each person can now reveal their own recipient.').then(() => setConfirmWord(''))
-  const reset = () => run(() => api('/company/admin/draw/reset', { method: 'POST', body: { confirm: confirmWord.trim() } }), 'Draw reset. You can draw again.').then(() => setConfirmWord(''))
+  const reset = () => run(() => api('/company/admin/draw/reset', { method: 'POST', body: { confirm: confirmWord.trim() } }), 'Draw reset. Everyone can spin again.').then(() => setConfirmWord(''))
   const joinLink = `${location.origin}/company`
   const counts = preview ? preview.result.reduce((a, r) => ({ ...a, [r.status]: (a[r.status] ?? 0) + 1 }), {} as Record<string, number>) : {}
 
@@ -287,21 +286,21 @@ function Dashboard() {
       </div>
 
       <div className={card}>
-        <h2 className="font-display text-2xl font-bold">Secret Santa draw</h2>
+        <h2 className="font-display text-2xl font-bold">Secret Santa spins</h2>
+        <p className="mt-1 text-sm text-plum/70">There is no organizer draw. Each person spins the wheel on their own Home page, and the name it lands on is their final match.</p>
         <ul className="mt-2 space-y-1 text-sm font-semibold">
           <li>{ready?.listComplete ? '✅' : '⬜'} Employee list marked complete</li>
-          <li>{ready && ready.waiting === 0 ? '✅' : '⬜'} Everyone has joined ({ready?.participants ?? 0} of {ready?.total ?? '…'}){ready && ready.waiting ? `, ${ready.waiting} still to join` : ''}</li>
-          <li>{ready?.configurationValid ? '✅' : '⬜'} Private draw configuration is valid</li>
+          <li>{ready?.configurationValid ? '✅' : '⬜'} Private configuration is valid</li>
+          <li>👥 Joined: {ready?.participants ?? 0} of {ready?.total ?? '…'}</li>
+          <li>🎡 Spun: {ready?.spun ?? 0} of {ready?.total ?? '…'}</li>
         </ul>
-        {drawn ? <p className="mt-3 rounded-2xl bg-mint/40 p-3 font-bold">The draw is final. Assignments are private and cannot change unless you reset.</p>
-          : <p className="mt-3 font-bold">{ready?.ready ? 'Ready to draw.' : 'Not ready yet. The event stays in setup mode until every item above is checked.'}</p>}
+        {!ready?.ready && <p className="mt-3 font-bold">Spinning opens for people once the employee list is marked complete and the private configuration is valid.</p>}
+        {drawn && <p className="mt-3 rounded-2xl bg-mint/40 p-3 font-bold">Spinning has started. Matches are private and final, and the employee list is locked until you reset.</p>}
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <label><span className="text-sm font-bold">Type <b>{drawn ? 'RESET' : 'FINALIZE'}</b> to confirm</span><input className="field" value={confirmWord} onChange={(x) => setConfirmWord(x.target.value)} autoComplete="off" /></label>
-          {drawn
-            ? <button className={`${btn} bg-coral text-white`} disabled={confirmWord.trim() !== 'RESET'} onClick={reset}>Reset draw</button>
-            : <button className={primary} disabled={!ready?.ready || confirmWord.trim() !== 'FINALIZE'} onClick={finalize}>Finalize draw</button>}
+          <label><span className="text-sm font-bold">Type <b>RESET</b> to clear every match</span><input className="field" value={confirmWord} onChange={(x) => setConfirmWord(x.target.value)} autoComplete="off" /></label>
+          <button className={`${btn} bg-coral text-white`} disabled={!drawn || confirmWord.trim() !== 'RESET'} onClick={reset}>Reset all matches</button>
         </div>
-        <p className="mt-2 text-sm text-plum/70">Resetting deletes every assignment and private chat so you can draw again.</p>
+        <p className="mt-2 text-sm text-plum/70">Resetting deletes every match and private chat so everyone can spin again. It does not remove anyone who joined.</p>
       </div>
       <NotesAdmin />
     </section>

@@ -13,8 +13,10 @@ export interface RevealPerson { displayName: string; avatar: string }
 interface Props {
   /** Everyone except the viewer. Only used to draw slices. */
   candidates: RevealPerson[]
-  /** The result already stored by the server. This component never chooses it. */
-  receiver: RevealPerson
+  /** The result already stored by the server, or null when this person has not spun yet. This component never chooses it. */
+  receiver: RevealPerson | null
+  /** Called by the first spin: asks the server to fix this person's match and returns it. */
+  onSpin?: () => Promise<RevealPerson>
   /** Remembers on this device that the one allowed spin was used, so the wheel cannot be spun again after reloading. */
   storageKey?: string
 }
@@ -28,7 +30,7 @@ const point = (deg: number, r: number): [number, number] => {
  * Pure visualization: the wheel always lands on the server-stored receiver. Each person gets ONE spin; afterwards
  * the wheel is locked and shows the same person. Nothing here can alter an assignment.
  */
-export function RevealExperience({ candidates, receiver, storageKey }: Props) {
+export function RevealExperience({ candidates, receiver: stored, onSpin, storageKey }: Props) {
   const reduce = useReducedMotion()
   const alreadyUsed = () => { try { return !!storageKey && localStorage.getItem(storageKey) === '1' } catch { return false } }
   const [used, setUsed] = useState(alreadyUsed) // one spin per person: afterwards the wheel is locked and just shows the result
@@ -36,23 +38,39 @@ export function RevealExperience({ candidates, receiver, storageKey }: Props) {
   const [spinning, setSpinning] = useState(false)
   const [open, setOpen] = useState(used)
   const [modal, setModal] = useState(false)
+  const [fetched, setFetched] = useState<RevealPerson | null>(null)
+  const [fetchErr, setFetchErr] = useState('')
+  const receiver: RevealPerson = fetched ?? stored ?? { displayName: '', avatar: '🎁' }
+  const known = !!(fetched ?? stored)
   const lock = () => { setUsed(true); try { if (storageKey) localStorage.setItem(storageKey, '1') } catch { /* private mode: still locked for this visit */ } }
 
-  const slices = candidates.some((c) => c.displayName === receiver.displayName) ? candidates : [...candidates, receiver]
+  const slices = !known || candidates.some((c) => c.displayName === receiver.displayName) ? candidates : [...candidates, receiver]
   const n = slices.length
   const arc = 360 / n
   const idx = Math.max(0, slices.findIndex((c) => c.displayName === receiver.displayName))
   const landing = landingRotation(idx, n)
 
-  const spin = () => { if (spinning || used) return; setOpen(false); setSpinning(true); setSpins((s) => s + 1) }
+  /** First spin: the server fixes the match, then the wheel lands on it. Later spins just replay the stored one. */
+  const resolve = async (): Promise<boolean> => {
+    if (known) return true
+    if (!onSpin) return false
+    try { setFetchErr(''); setFetched(await onSpin()); return true } catch (e) { setFetchErr(e instanceof Error ? e.message : 'Something went wrong. Please try again.'); return false }
+  }
+  const spin = async () => {
+    if (spinning || used) return
+    setSpinning(true)
+    if (!(await resolve())) { setSpinning(false); return }
+    setOpen(false); setSpins((s) => s + 1)
+  }
+  const skip = async () => { if (spinning || used) return; setSpinning(true); const ok = await resolve(); setSpinning(false); if (ok) { lock(); setOpen(true); setModal(true) } }
   const settle = () => { setSpinning(false); if (spins > 0 && !used) { lock(); setOpen(true); setModal(true) } }
   const closeModal = useCallback(() => setModal(false), [])
 
   return (
     <div className="grid items-center gap-8 md:grid-cols-2">
-      <AnimatePresence>{modal && <ResultModal name={receiver.displayName} avatar={receiver.avatar} onClose={closeModal} />}</AnimatePresence>
+      <AnimatePresence>{modal && known && <ResultModal name={receiver.displayName} avatar={receiver.avatar} onClose={closeModal} />}</AnimatePresence>
       <div className="relative mx-auto w-full max-w-md pt-10">
-        {open && <p className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-plum px-4 py-1 text-sm font-extrabold text-white shadow-candy">{receiver.displayName}</p>}
+        {open && known && <p className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-plum px-4 py-1 text-sm font-extrabold text-white shadow-candy">{receiver.displayName}</p>}
         <div aria-hidden="true" className="absolute left-1/2 top-[26px] z-10 -translate-x-1/2 text-4xl drop-shadow">🔻</div>
         <motion.svg
           viewBox="0 0 200 200" role="img" aria-label="Wheel of participants"
@@ -83,7 +101,7 @@ export function RevealExperience({ candidates, receiver, storageKey }: Props) {
 
       <div className="space-y-4 text-center md:text-left">
         <AnimatePresence mode="wait">
-          {open ? (
+          {open && known ? (
             <motion.div key="open" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }}
               className="rounded-[2rem] bg-white p-6 shadow-soft" role="status" aria-live="polite">
               <div className="text-6xl" aria-hidden="true">{receiver.avatar}</div>
@@ -95,17 +113,18 @@ export function RevealExperience({ candidates, receiver, storageKey }: Props) {
             <motion.div key="closed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-[2rem] bg-white/70 p-6 shadow-soft">
               <div className="text-6xl" aria-hidden="true">🎁</div>
               <p className="mt-2 font-semibold text-plum/75">{spinning ? 'Spinning…' : 'Spin the wheel to open your gift box.'}</p>
+              {fetchErr && <p role="alert" className="mt-2 text-sm font-bold text-coral">{fetchErr}</p>}
             </motion.div>
           )}
         </AnimatePresence>
         {used
-          ? <p className="text-sm font-semibold text-plum/60">You have used your one spin. Your match was fixed when the draw ran and cannot be changed.</p>
+          ? <p className="text-sm font-semibold text-plum/60">You have used your one spin. Your match is final and cannot be changed.</p>
           : <>
             <div className="flex flex-wrap justify-center gap-3 md:justify-start">
               <FestiveButton variant="sunshine" onClick={spin} disabled={spinning}>Spin the wheel</FestiveButton>
-              {!spinning && <FestiveButton variant="ghost" onClick={() => { lock(); setOpen(true); setModal(true) }}>Skip animation</FestiveButton>}
+              {!spinning && <FestiveButton variant="ghost" onClick={skip}>Skip animation</FestiveButton>}
             </div>
-            <p className="text-sm font-semibold text-plum/50">You get one spin. The result was fixed when the draw ran, so the wheel only reveals it.</p>
+            <p className="text-sm font-semibold text-plum/50">You get one spin, and the name it lands on is your final match. It cannot be changed or spun again.</p>
           </>}
       </div>
     </div>

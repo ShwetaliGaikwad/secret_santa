@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, ilike, isNotNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, isNotNull, ne, sql } from 'drizzle-orm'
 import { HTTPException } from 'hono/http-exception'
 import type { Db } from '../db'
-import { adminAccounts, auditLogs, companyEvent, employees, groupMembers, giftPreferences, groups, guestSessions, organizerMessages, wishlistItems, wishlists } from '../../../database/schema'
+import { adminAccounts, assignments, auditLogs, companyEvent, employees, groupMembers, giftPreferences, groups, guestSessions, organizerMessages, wishlistItems, wishlists } from '../../../database/schema'
 import { randomToken, sha256Hex, timingSafeEqual } from '../utils/tokens'
 
 export const MAX_FAILED_ATTEMPTS = 5
@@ -62,7 +62,7 @@ export async function overview(db: Db, adminUserId: string) {
   if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
   const [g] = await db.select().from(groups).where(eq(groups.id, ev.groupId))
   const [{ total, withCode }] = await db.select({ total: sql<number>`count(*)::int`, withCode: sql<number>`count(${employees.accessCodeHash})::int` }).from(employees).where(eq(employees.ownerId, adminUserId))
-  const [{ joined }] = await db.select({ joined: sql<number>`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId)))
+  const [{ joined }] = await db.select({ joined: sql<number>`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId), ne(groupMembers.status, 'invited')))
   const [{ wishlistsStarted }] = await db.select({ wishlistsStarted: sql<number>`count(distinct ${wishlists.ownerMemberId})::int` }).from(wishlists)
     .innerJoin(wishlistItems, eq(wishlistItems.wishlistId, wishlists.id)).where(eq(wishlists.groupId, ev.groupId))
   return {
@@ -86,7 +86,7 @@ export async function listEmployees(db: Db, ownerId: string, q: string | undefin
   const rows = await db.select({
     id: employees.id, employeeCode: employees.employeeCode, name: employees.name, email: employees.email, department: employees.department,
     designation: employees.designation, location: employees.location, hasCode: sql<boolean>`${employees.accessCodeHash} is not null`,
-    lockedUntil: employees.lockedUntil, memberId: groupMembers.id, lastLogin: guestSessions.createdAt,
+    lockedUntil: employees.lockedUntil, memberId: groupMembers.id, memberStatus: groupMembers.status, lastLogin: guestSessions.createdAt,
     messagesSent: ready.messages ? sql<number>`coalesce((select count(*) from organizer_messages om where om.member_id = ${groupMembers.id}), 0)::int` : sql<number>`0::int`,
     hasPreferences: ready.preferences ? sql<boolean>`exists (select 1 from gift_preferences gp where gp.member_id = ${groupMembers.id})` : sql<boolean>`false`,
     // a count only: what is on anyone's wishlist is never shown here
@@ -97,7 +97,7 @@ export async function listEmployees(db: Db, ownerId: string, q: string | undefin
     .where(and(eq(employees.ownerId, ownerId), q ? ilike(employees.name, `%${q.replace(/[\\%_]/g, '\\$&')}%`) : undefined))
     .orderBy(asc(sql`lower(${employees.name})`))
   // Joining creates the guest session, so its creation time is the latest sign-in. Account holders (the admin) have no guest session.
-  const list = rows.map(({ memberId, lockedUntil, lastLogin, ...e }) => ({ ...e, joined: !!memberId, accountCreated: !!memberId, loggedIn: !!lastLogin, lastLogin, locked: !!lockedUntil && lockedUntil > new Date() }))
+  const list = rows.map(({ memberId, memberStatus, lockedUntil, lastLogin, ...e }) => ({ ...e, joined: !!memberId && memberStatus !== 'invited', accountCreated: !!memberId && memberStatus !== 'invited', loggedIn: !!lastLogin, lastLogin, locked: !!lockedUntil && lockedUntil > new Date() }))
   const shown = filter === 'all' ? list : list.filter((e) => (filter === 'joined') === e.joined)
   if (sort === 'status') shown.sort((a, b) => Number(b.joined) - Number(a.joined) || a.name.localeCompare(b.name))
   if (sort === 'last-login') shown.sort((a, b) => (b.lastLogin?.getTime() ?? 0) - (a.lastLogin?.getTime() ?? 0) || a.name.localeCompare(b.name))
@@ -185,7 +185,7 @@ export async function publicEvent(db: Db) {
   const ev = await getEvent(db)
   if (!ev) return { exists: false as const }
   const [g] = await db.select().from(groups).where(eq(groups.id, ev.groupId))
-  const [{ joined }] = await db.select({ joined: sql<number>`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId)))
+  const [{ joined }] = await db.select({ joined: sql<number>`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId), ne(groupMembers.status, 'invited')))
   return { exists: true as const, name: g.name, description: g.description ?? '', exchangeDate: g.exchangeDate, minBudget: g.minBudget, maxBudget: g.maxBudget, currency: g.currency, joinOpen: ev.joinOpen, participants: joined }
 }
 
@@ -227,4 +227,10 @@ export async function adminUpdateNote(db: Db, groupId: string, noteId: string, p
   const [row] = await db.update(organizerMessages).set(set).where(and(eq(organizerMessages.id, noteId), eq(organizerMessages.groupId, groupId))).returning()
   if (!row) throw new HTTPException(404, { message: 'Message not found.' })
   return row
+}
+
+/** True once anybody has spun: from then on the employee list is locked, because every spin depends on the full list. */
+export async function spinsStarted(db: Db, groupId: string): Promise<boolean> {
+  const [a] = await db.select({ id: assignments.id }).from(assignments).where(eq(assignments.groupId, groupId)).limit(1)
+  return !!a
 }

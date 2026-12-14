@@ -92355,7 +92355,7 @@ async function overview(db, adminUserId) {
   if (!ev) throw new HTTPException(404, { message: "Event not found." });
   const [g2] = await db.select().from(groups).where(eq(groups.id, ev.groupId));
   const [{ total, withCode }] = await db.select({ total: sql`count(*)::int`, withCode: sql`count(${employees.accessCodeHash})::int` }).from(employees).where(eq(employees.ownerId, adminUserId));
-  const [{ joined }] = await db.select({ joined: sql`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId)));
+  const [{ joined }] = await db.select({ joined: sql`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId), ne(groupMembers.status, "invited")));
   const [{ wishlistsStarted }] = await db.select({ wishlistsStarted: sql`count(distinct ${wishlists.ownerMemberId})::int` }).from(wishlists).innerJoin(wishlistItems, eq(wishlistItems.wishlistId, wishlists.id)).where(eq(wishlists.groupId, ev.groupId));
   return {
     event: { name: g2.name, exchangeDate: g2.exchangeDate, minBudget: g2.minBudget, maxBudget: g2.maxBudget, currency: g2.currency, joinOpen: ev.joinOpen, listComplete: ev.listComplete, status: g2.status },
@@ -92382,13 +92382,14 @@ async function listEmployees(db, ownerId, q, filter, sort = "name") {
     hasCode: sql`${employees.accessCodeHash} is not null`,
     lockedUntil: employees.lockedUntil,
     memberId: groupMembers.id,
+    memberStatus: groupMembers.status,
     lastLogin: guestSessions.createdAt,
     messagesSent: ready.messages ? sql`coalesce((select count(*) from organizer_messages om where om.member_id = ${groupMembers.id}), 0)::int` : sql`0::int`,
     hasPreferences: ready.preferences ? sql`exists (select 1 from gift_preferences gp where gp.member_id = ${groupMembers.id})` : sql`false`,
     // a count only: what is on anyone's wishlist is never shown here
     wishlistItems: sql`coalesce((select count(*) from wishlist_items wi join wishlists w on w.id = wi.wishlist_id where w.owner_member_id = ${groupMembers.id}), 0)::int`
   }).from(employees).leftJoin(groupMembers, and(eq(groupMembers.employeeId, employees.id), eq(groupMembers.groupId, eventRow?.groupId ?? "00000000-0000-0000-0000-000000000000"))).leftJoin(guestSessions, eq(guestSessions.id, groupMembers.guestSessionId)).where(and(eq(employees.ownerId, ownerId), q ? ilike(employees.name, `%${q.replace(/[\\%_]/g, "\\$&")}%`) : void 0)).orderBy(asc(sql`lower(${employees.name})`));
-  const list = rows.map(({ memberId, lockedUntil, lastLogin, ...e }) => ({ ...e, joined: !!memberId, accountCreated: !!memberId, loggedIn: !!lastLogin, lastLogin, locked: !!lockedUntil && lockedUntil > /* @__PURE__ */ new Date() }));
+  const list = rows.map(({ memberId, memberStatus: memberStatus2, lockedUntil, lastLogin, ...e }) => ({ ...e, joined: !!memberId && memberStatus2 !== "invited", accountCreated: !!memberId && memberStatus2 !== "invited", loggedIn: !!lastLogin, lastLogin, locked: !!lockedUntil && lockedUntil > /* @__PURE__ */ new Date() }));
   const shown = filter === "all" ? list : list.filter((e) => filter === "joined" === e.joined);
   if (sort === "status") shown.sort((a2, b2) => Number(b2.joined) - Number(a2.joined) || a2.name.localeCompare(b2.name));
   if (sort === "last-login") shown.sort((a2, b2) => (b2.lastLogin?.getTime() ?? 0) - (a2.lastLogin?.getTime() ?? 0) || a2.name.localeCompare(b2.name));
@@ -92455,7 +92456,7 @@ async function publicEvent(db) {
   const ev = await getEvent(db);
   if (!ev) return { exists: false };
   const [g2] = await db.select().from(groups).where(eq(groups.id, ev.groupId));
-  const [{ joined }] = await db.select({ joined: sql`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId)));
+  const [{ joined }] = await db.select({ joined: sql`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), isNotNull(groupMembers.employeeId), ne(groupMembers.status, "invited")));
   return { exists: true, name: g2.name, description: g2.description ?? "", exchangeDate: g2.exchangeDate, minBudget: g2.minBudget, maxBudget: g2.maxBudget, currency: g2.currency, joinOpen: ev.joinOpen, participants: joined };
 }
 async function adminNotes(db, groupId, opts) {
@@ -92512,6 +92513,10 @@ async function adminUpdateNote(db, groupId, noteId, patch) {
   const [row] = await db.update(organizerMessages).set(set2).where(and(eq(organizerMessages.id, noteId), eq(organizerMessages.groupId, groupId))).returning();
   if (!row) throw new HTTPException(404, { message: "Message not found." });
   return row;
+}
+async function spinsStarted(db, groupId) {
+  const [a2] = await db.select({ id: assignments.id }).from(assignments).where(eq(assignments.groupId, groupId)).limit(1);
+  return !!a2;
 }
 
 // worker/src/services/fixedAssignments.ts
@@ -92579,7 +92584,7 @@ function computeDraw(input2, rng = cryptoRng) {
     fixedGivers.add(giverId);
     fixedReceivers.add(receiverId);
   }
-  for (const { giverId, receiverId } of forced) banned.add(`${receiverId}\0${giverId}`);
+  for (const { giverId, receiverId } of input2.noMirror ?? []) banned.add(`${receiverId}\0${giverId}`);
   const poolGivers = ids.filter((g2) => !fixedGivers.has(g2));
   const poolReceivers = ids.filter((r13) => !fixedReceivers.has(r13));
   const options = /* @__PURE__ */ new Map();
@@ -92619,7 +92624,7 @@ function validateDraw(input2, pairs) {
     receivers.add(receiverId);
   }
   if (givers.size !== n || receivers.size !== n) return false;
-  if ((input2.forced ?? []).some((f) => pairs.some((p) => p.giverId === f.receiverId && p.receiverId === f.giverId))) return false;
+  if ((input2.noMirror ?? []).some((f) => pairs.some((p) => p.giverId === f.receiverId && p.receiverId === f.giverId))) return false;
   return (input2.forced ?? []).every((f) => pairs.some((p) => p.giverId === f.giverId && p.receiverId === f.receiverId));
 }
 
@@ -92649,7 +92654,7 @@ async function runDraw(db, groupId, organizerId, opts = {}) {
     }
     if (members2.length < MIN_PARTICIPANTS) throw new HTTPException(409, { message: `Add at least ${MIN_PARTICIPANTS} participants before drawing.` });
     const rules = await tx.select().from(exclusions).where(eq(exclusions.groupId, groupId));
-    const input2 = { memberIds: members2.map((m) => m.id), exclusions: rules.map((e) => [e.giverId, e.receiverId]), forced };
+    const input2 = { memberIds: members2.map((m) => m.id), exclusions: rules.map((e) => [e.giverId, e.receiverId]), forced, noMirror: forced };
     const result = computeDraw(input2);
     if (!result.ok && company) throw new HTTPException(422, { message: result.reason === "invalid_fixed" ? CONFIG_ERROR : "A valid draw is not possible with the current participants and rules." });
     if (!result.ok) {
@@ -92688,9 +92693,66 @@ async function resetDraw(db, groupId, adminUserId) {
     await tx.delete(messages).where(eq(messages.groupId, groupId));
     const lists = await tx.select({ id: wishlists.id }).from(wishlists).where(eq(wishlists.groupId, groupId));
     for (const l of lists) await tx.update(wishlistItems).set({ reservedByMemberId: null }).where(eq(wishlistItems.wishlistId, l.id));
+    await tx.delete(groupMembers).where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.status, "invited"), isNull(groupMembers.userId), isNull(groupMembers.guestSessionId), isNotNull(groupMembers.employeeId)));
     await tx.update(groups).set({ status: "open", updatedAt: /* @__PURE__ */ new Date() }).where(eq(groups.id, groupId));
     await tx.insert(auditLogs).values({ groupId, actorUserId: adminUserId, action: "draw.reset", metadata: {} });
   });
+}
+
+// worker/src/services/spin.ts
+var SPIN_ALGORITHM = "spin-incremental-v1";
+var CONFIG_ERROR2 = "Required draw configuration could not be validated.";
+async function spinForMember(db, groupId, memberId, fixedRules) {
+  return db.transaction(async (tx) => {
+    const [g2] = await tx.select().from(groups).where(eq(groups.id, groupId)).for("update");
+    if (!g2) throw new HTTPException(404, { message: "Group not found." });
+    const [company] = await tx.select().from(companyEvent).where(eq(companyEvent.groupId, groupId));
+    if (!company) throw new HTTPException(404, { message: "Group not found." });
+    if (g2.status !== "open") throw new HTTPException(409, { message: "This event is closed." });
+    const [me] = await tx.select().from(groupMembers).where(and(eq(groupMembers.id, memberId), eq(groupMembers.groupId, groupId)));
+    if (!me || !me.employeeId) throw new HTTPException(404, { message: "You are not a participant in this event." });
+    const [done] = await tx.select({ receiverId: assignments.receiverId }).from(assignments).where(and(eq(assignments.groupId, groupId), eq(assignments.giverId, memberId)));
+    if (done) return { receiverId: done.receiverId, alreadySpun: true };
+    if (!company.listComplete) throw new HTTPException(409, { message: "The organizer has not finished the employee list yet." });
+    if (!fixedRules) throw new HTTPException(422, { message: CONFIG_ERROR2 });
+    const dir = await tx.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, company.adminUserId));
+    const have = new Set((await tx.select({ e: groupMembers.employeeId }).from(groupMembers).where(eq(groupMembers.groupId, groupId))).map((m) => m.e));
+    const missing = dir.filter((e) => !have.has(e.id));
+    if (missing.length) await tx.insert(groupMembers).values(missing.map((e) => ({ groupId, employeeId: e.id, displayName: e.name, status: "invited" }))).onConflictDoNothing();
+    const members2 = await tx.select().from(groupMembers).where(eq(groupMembers.groupId, groupId));
+    if (members2.length < 3 || members2.some((m) => !m.employeeId)) throw new HTTPException(422, { message: CONFIG_ERROR2 });
+    const fixed = resolveFixedPairs(fixedRules, dir, members2);
+    if (!fixed) throw new HTTPException(422, { message: CONFIG_ERROR2 });
+    let [session2] = await tx.select().from(drawSessions).where(eq(drawSessions.groupId, groupId));
+    if (!session2) {
+      ;
+      [session2] = await tx.insert(drawSessions).values({ groupId, status: "finalized", algorithm: SPIN_ALGORITHM, createdBy: g2.organizerId, finalizedAt: /* @__PURE__ */ new Date() }).returning();
+    }
+    const existing = await tx.select({ giverId: assignments.giverId, receiverId: assignments.receiverId }).from(assignments).where(eq(assignments.groupId, groupId));
+    const forcedByGiver = /* @__PURE__ */ new Map();
+    for (const p of existing) forcedByGiver.set(p.giverId, p.receiverId);
+    for (const p of fixed) {
+      const prior = forcedByGiver.get(p.giverId);
+      if (prior && prior !== p.receiverId) throw new HTTPException(409, { message: "The private configuration changed after spinning began. Ask the organizer." });
+      forcedByGiver.set(p.giverId, p.receiverId);
+    }
+    const forced = [...forcedByGiver].map(([giverId, receiverId]) => ({ giverId, receiverId }));
+    const input2 = { memberIds: members2.map((m) => m.id), exclusions: [], forced, noMirror: fixed };
+    const result = computeDraw(input2);
+    if (!result.ok) throw new HTTPException(422, { message: result.reason === "invalid_fixed" ? CONFIG_ERROR2 : "A valid match is not possible right now. Ask the organizer." });
+    if (!validateDraw(input2, result.pairs)) throw new HTTPException(500, { message: "Draw validation failed." });
+    const mine = result.pairs.find((p) => p.giverId === memberId);
+    if (!mine) throw new HTTPException(500, { message: "Draw validation failed." });
+    await tx.insert(assignments).values({ drawSessionId: session2.id, groupId, giverId: memberId, receiverId: mine.receiverId });
+    await tx.insert(auditLogs).values({ groupId, actorUserId: null, action: "spin.assigned", metadata: {} });
+    return { receiverId: mine.receiverId, alreadySpun: false };
+  });
+}
+async function spinProgress(db, groupId, adminUserId) {
+  const [{ total }] = await db.select({ total: sql`count(*)::int` }).from(employees).where(eq(employees.ownerId, adminUserId));
+  const [{ joined }] = await db.select({ joined: sql`count(*)::int` }).from(groupMembers).where(and(eq(groupMembers.groupId, groupId), inArray(groupMembers.status, ["joined", "guest"])));
+  const [{ spun }] = await db.select({ spun: sql`count(*)::int` }).from(assignments).where(eq(assignments.groupId, groupId));
+  return { total, joined, spun };
 }
 
 // worker/src/routes/company.ts
@@ -92812,8 +92874,7 @@ admin.put("/settings", async (c) => {
   const db = c.var.db;
   const ev = await getEvent(db);
   if (!ev) throw new HTTPException(404, { message: "Event not found." });
-  const [g2] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId));
-  if (g2.status === "draw_completed" && (body.listComplete === false || body.joinOpen === true)) throw new HTTPException(409, { message: "Reset the draw before changing who can join." });
+  if (body.listComplete === false && await spinsStarted(db, ev.groupId)) throw new HTTPException(409, { message: "Spinning has started. Reset the draw before reopening the employee list." });
   await db.transaction(async (tx) => {
     const flags = { ...body.joinOpen !== void 0 ? { joinOpen: body.joinOpen } : {}, ...body.listComplete !== void 0 ? { listComplete: body.listComplete } : {} };
     if (Object.keys(flags).length) await tx.update(companyEvent).set(flags).where(eq(companyEvent.id, ev.id));
@@ -92880,26 +92941,15 @@ admin.get("/draw/readiness", async (c) => {
   const db = c.var.db;
   const ev = await getEvent(db);
   if (!ev) throw new HTTPException(404, { message: "Event not found." });
-  const members2 = await db.select({ id: groupMembers.id, displayName: groupMembers.displayName, employeeId: groupMembers.employeeId }).from(groupMembers).where(eq(groupMembers.groupId, ev.groupId));
   const dir = await db.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId));
   const rules = fixedRulesFromEnv(c.env);
-  const configured = !!rules && resolveFixedPairs(rules, dir, members2) !== null;
-  const [g2] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId));
-  const drawn = g2.status === "draw_completed" || g2.status === "completed";
-  const joinedIds = new Set(members2.map((m) => m.employeeId).filter(Boolean));
-  const waiting = dir.filter((e) => !joinedIds.has(e.id)).length;
-  return c.json({ drawn, listComplete: ev.listComplete, participants: members2.length, total: dir.length, waiting, enoughParticipants: members2.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members2.length >= 3 && waiting === 0 && configured && members2.every((m) => m.employeeId) });
+  const configured = !!rules && resolveFixedPairs(rules, dir, dir.map((e) => ({ id: e.id, displayName: e.name }))) !== null;
+  const { total, joined, spun } = await spinProgress(db, ev.groupId, ev.adminUserId);
+  return c.json({ mode: "spin", drawn: spun > 0, listComplete: ev.listComplete, participants: joined, total, waiting: Math.max(0, total - joined), spun, configurationValid: configured, enoughParticipants: total >= 3, ready: ev.listComplete && configured && total >= 3 });
 });
 var confirmSchema = (word) => external_exports.object({ confirm: external_exports.literal(word, { error: `Type ${word} to confirm.` }) });
-admin.post("/draw", async (c) => {
-  await parseBody2(c, confirmSchema("FINALIZE"));
-  const db = c.var.db;
-  const ev = await getEvent(db);
-  if (!ev) throw new HTTPException(404, { message: "Event not found." });
-  const rules = fixedRulesFromEnv(c.env);
-  if (!rules) throw new HTTPException(422, { message: "Required draw configuration could not be validated." });
-  const { alreadyDrawn } = await runDraw(db, ev.groupId, adminId(c), { fixedRules: rules, companyAuthorized: true });
-  return c.json({ drawn: true, alreadyDrawn });
+admin.post("/draw", async () => {
+  throw new HTTPException(409, { message: "There is no organizer draw. Each person spins the wheel and their match is final." });
 });
 admin.post("/draw/reset", async (c) => {
   await parseBody2(c, confirmSchema("RESET"));
@@ -92912,8 +92962,7 @@ r2.route("/admin", admin);
 async function assertNotLocked(db, verb = "change the list for") {
   const ev = await getEvent(db);
   if (!ev) return;
-  const [g2] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId));
-  if (g2?.status === "draw_completed" || g2?.status === "completed") throw new HTTPException(409, { message: `The draw is final, so you cannot ${verb} this event. Reset the draw first.` });
+  if (await spinsStarted(db, ev.groupId)) throw new HTTPException(409, { message: `Spinning has started, so you cannot ${verb} this event. Reset the draw first.` });
 }
 function duplicate(e, message2 = "That name, employee ID or email is already in the directory.") {
   const text3 = String(e?.message ?? "") + String(e?.cause?.message ?? "");
@@ -92937,11 +92986,19 @@ r3.get("/:id/my-santa", async (c) => {
   const access = await getAccess(c.var.db, id2, c.var.principal);
   if (!access) throw notFound();
   c.header("Cache-Control", "no-store");
-  const drawn = access.group.status === "draw_completed" || access.group.status === "completed";
-  if (!drawn) return c.json({ drawn: false, receiver: null });
-  if (!access.me) throw new HTTPException(404, { message: "You are not a participant in this draw." });
+  const receiver = access.me ? await getMyAssignment(c.var.db, id2, access.me.id) : null;
+  if (!receiver) return c.json({ drawn: false, receiver: null });
+  return c.json({ drawn: true, receiver: { displayName: receiver.name, avatar: receiver.avatar } });
+});
+r3.post("/:id/spin", async (c) => {
+  const id2 = parseId(c.req.param("id"), uuidParam);
+  const access = await getAccess(c.var.db, id2, c.var.principal);
+  if (!access) throw notFound();
+  c.header("Cache-Control", "no-store");
+  if (!access.me) throw new HTTPException(404, { message: "You are not a participant in this event." });
+  await spinForMember(c.var.db, id2, access.me.id, fixedRulesFromEnv(c.env));
   const receiver = await getMyAssignment(c.var.db, id2, access.me.id);
-  if (!receiver) throw notFound();
+  if (!receiver) throw new HTTPException(500, { message: "Something went wrong. Please try again." });
   return c.json({ drawn: true, receiver: { displayName: receiver.name, avatar: receiver.avatar } });
 });
 var draw_default = r3;

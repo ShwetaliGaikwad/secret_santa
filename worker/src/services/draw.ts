@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { HTTPException } from 'hono/http-exception'
 import type { Db } from '../db'
 import { assignments, auditLogs, companyEvent, drawSessions, employees, exclusions, groupMembers, groups, messages, notifications, wishlistItems, wishlists } from '../../../database/schema'
@@ -53,7 +53,7 @@ export async function runDraw(db: Db, groupId: string, organizerId: string, opts
     if (members.length < MIN_PARTICIPANTS) throw new HTTPException(409, { message: `Add at least ${MIN_PARTICIPANTS} participants before drawing.` })
     const rules = await tx.select().from(exclusions).where(eq(exclusions.groupId, groupId))
 
-    const input = { memberIds: members.map((m) => m.id), exclusions: rules.map((e) => [e.giverId, e.receiverId] as const), forced }
+    const input = { memberIds: members.map((m) => m.id), exclusions: rules.map((e) => [e.giverId, e.receiverId] as const), forced, noMirror: forced }
     const result = computeDraw(input)
     if (!result.ok && company) throw new HTTPException(422, { message: result.reason === 'invalid_fixed' ? CONFIG_ERROR : 'A valid draw is not possible with the current participants and rules.' })
     if (!result.ok) {
@@ -100,6 +100,8 @@ export async function resetDraw(db: Db, groupId: string, adminUserId: string): P
     await tx.delete(messages).where(eq(messages.groupId, groupId))
     const lists = await tx.select({ id: wishlists.id }).from(wishlists).where(eq(wishlists.groupId, groupId))
     for (const l of lists) await tx.update(wishlistItems).set({ reservedByMemberId: null }).where(eq(wishlistItems.wishlistId, l.id))
+    // Placeholders made for not-yet-joined people when spinning began go away too; real members stay.
+    await tx.delete(groupMembers).where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.status, 'invited'), isNull(groupMembers.userId), isNull(groupMembers.guestSessionId), isNotNull(groupMembers.employeeId)))
     await tx.update(groups).set({ status: 'open', updatedAt: new Date() }).where(eq(groups.id, groupId))
     await tx.insert(auditLogs).values({ groupId, actorUserId: adminUserId, action: 'draw.reset', metadata: {} })
   })

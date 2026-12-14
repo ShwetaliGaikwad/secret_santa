@@ -6,6 +6,8 @@ import { uuidParam } from '../validation'
 import { getAccess } from '../utils/access'
 import { parseId } from '../utils/http'
 import { getMyAssignment, runDraw } from '../services/draw'
+import { spinForMember } from '../services/spin'
+import { fixedRulesFromEnv } from '../services/fixedAssignments'
 
 const r = new Hono<AppEnv>()
 r.use('*', requirePrincipal)
@@ -26,11 +28,25 @@ r.get('/:id/my-santa', async (c) => {
   const access = await getAccess(c.var.db, id, c.var.principal!)
   if (!access) throw notFound()
   c.header('Cache-Control', 'no-store')
-  const drawn = access.group.status === 'draw_completed' || access.group.status === 'completed'
-  if (!drawn) return c.json({ drawn: false, receiver: null })
-  if (!access.me) throw new HTTPException(404, { message: 'You are not a participant in this draw.' })
+  // A match exists for this person as soon as they have spun (or after an organizer draw). Never anyone else's.
+  const receiver = access.me ? await getMyAssignment(c.var.db, id, access.me.id) : null
+  if (!receiver) return c.json({ drawn: false, receiver: null })
+  return c.json({ drawn: true, receiver: { displayName: receiver.name, avatar: receiver.avatar } })
+})
+
+/**
+ * The spin is the draw: the first spin fixes this person's receiver for good and returns it; any later call returns the
+ * same one. Only the caller's own receiver is ever returned.
+ */
+r.post('/:id/spin', async (c) => {
+  const id = parseId(c.req.param('id'), uuidParam)
+  const access = await getAccess(c.var.db, id, c.var.principal!)
+  if (!access) throw notFound()
+  c.header('Cache-Control', 'no-store')
+  if (!access.me) throw new HTTPException(404, { message: 'You are not a participant in this event.' })
+  await spinForMember(c.var.db, id, access.me.id, fixedRulesFromEnv(c.env))
   const receiver = await getMyAssignment(c.var.db, id, access.me.id)
-  if (!receiver) throw notFound()
+  if (!receiver) throw new HTTPException(500, { message: 'Something went wrong. Please try again.' })
   return c.json({ drawn: true, receiver: { displayName: receiver.name, avatar: receiver.avatar } })
 })
 

@@ -57,7 +57,17 @@ async function openAndJoin(names: string[], who = names) {
   return codes
 }
 const everyone = [GA, RA, GB, RB, ...OTHERS]
-const draw = (env: Env = ENV) => call('admin', 'POST', '/company/admin/draw', { confirm: 'FINALIZE' }, env)
+const gidNow = async () => (await json(await call('admin', 'GET', '/company/admin/overview'))).groupId as string
+/** Everybody who has joined spins once, in a random order. Returns the first failing response, or a 200. */
+const draw = async (env: Env = ENV) => {
+  const gid = await gidNow()
+  const labels = [...cookies.keys()].sort(() => Math.random() - 0.5)
+  for (const l of labels) {
+    const r = await call(null, 'POST', `/groups/${gid}/spin`, undefined, env, asGuest(l))
+    if (r.status !== 200) return r
+  }
+  return new Response(JSON.stringify({ drawn: true }), { status: 200 })
+}
 const pairs = async () => {
   const rows = await db.select().from(assignments)
   const names = new Map((await db.select().from(groupMembers)).map((m) => [m.id, m.displayName]))
@@ -185,6 +195,7 @@ describe('fixed assignments and the draw', () => {
       const ps = await pairs()
       expect(ps).toHaveLength(everyone.length)
       expect(ps).toContainEqual([GA, RA]); expect(ps).toContainEqual([GB, RB])
+      expect(ps).not.toContainEqual([RA, GA]); expect(ps).not.toContainEqual([RB, GB]) // never mirrored
       expect(ps.every(([g, r]) => g !== r)).toBe(true)
       expect(new Set(ps.map(([g]) => g)).size).toBe(everyone.length)
       expect(new Set(ps.map(([, r]) => r)).size).toBe(everyone.length)
@@ -194,15 +205,33 @@ describe('fixed assignments and the draw', () => {
     }
     expect(seen.size).toBeGreaterThan(5) // the rest really is random
   })
-  it('refuses to finalize until everyone on the list has joined, without naming anyone', async () => {
-    await openAndJoin(everyone, everyone.filter((n) => n !== RB))
-    const res = await draw()
-    expect(res.status).toBe(409)
-    const text = JSON.stringify(await res.json())
-    expect(text).toContain('not joined yet')
-    for (const n of [GA, RA, GB, RB]) expect(text).not.toContain(n)
-    expect(await db.select().from(assignments)).toHaveLength(0)
-    expect((await json(await call('admin', 'GET', '/company/admin/draw/readiness'))).ready).toBe(false)
+  it('lets people spin before everyone has joined, and still ends with a valid match for all', async () => {
+    const codes = await openAndJoin(everyone, everyone.filter((n) => n !== RB && n !== 'Farid'))
+    expect((await draw()).status).toBe(200) // everyone who is here spins first
+    const gid = await gidNow()
+    expect((await json(await call('admin', 'GET', '/company/admin/draw/readiness'))).waiting).toBe(2)
+    for (const n of [RB, 'Farid']) {
+      expect((await joinAs(n, codes.get(n)!.id, codes.get(n)!.code)).status).toBe(200) // joins later, after spinning began
+      expect((await call(null, 'POST', `/groups/${gid}/spin`, undefined, ENV, asGuest(n))).status).toBe(200)
+    }
+    const ps = await pairs()
+    expect(ps).toHaveLength(everyone.length)
+    expect(ps).toContainEqual([GA, RA]); expect(ps).toContainEqual([GB, RB])
+    expect(ps.every(([g, r]) => g !== r)).toBe(true)
+    expect(new Set(ps.map(([g]) => g)).size).toBe(everyone.length)
+    expect(new Set(ps.map(([, r]) => r)).size).toBe(everyone.length)
+    expect(ps).not.toContainEqual([RA, GA]); expect(ps).not.toContainEqual([RB, GB])
+    // placeholders never count as joined
+    expect((await json(await call('admin', 'GET', '/company/admin/overview'))).totals.joined).toBe(everyone.length)
+  })
+  it('counts people who have not joined as not joined, even after spinning begins', async () => {
+    await openAndJoin(everyone, everyone.filter((n) => n !== 'Farid'))
+    expect((await draw()).status).toBe(200)
+    const ov = await json(await call('admin', 'GET', '/company/admin/overview'))
+    expect(ov.totals.joined).toBe(everyone.length - 1)
+    expect(ov.totals.notJoined).toBe(1)
+    const ev = await json(await call(null, 'GET', '/company/event'))
+    expect(ev.participants).toBe(everyone.length - 1)
   })
   it('refuses when the rules are not configured, or the list is not marked complete', async () => {
     await openAndJoin(everyone)
@@ -211,25 +240,44 @@ describe('fixed assignments and the draw', () => {
     expect((await draw()).status).toBe(409)
     expect(await db.select().from(assignments)).toHaveLength(0)
   })
-  it('needs typed confirmation, and the ordinary organizer draw route cannot bypass the rules', async () => {
+  it('has no organizer draw any more, and the ordinary organizer route cannot bypass the rules', async () => {
     await openAndJoin(everyone)
-    expect((await call('admin', 'POST', '/company/admin/draw', {})).status).toBe(400)
-    expect((await call('admin', 'POST', '/company/admin/draw', { confirm: 'yes' })).status).toBe(400)
+    expect((await call('admin', 'POST', '/company/admin/draw', { confirm: 'FINALIZE' })).status).toBe(409)
     const gid = (await json(await call('admin', 'GET', '/company/admin/overview'))).groupId
     expect((await call('admin', 'POST', `/groups/${gid}/draw`)).status).toBe(403)
     expect(await db.select().from(assignments)).toHaveLength(0)
   })
-  it('finalizes once under concurrent requests and keeps the result immutable', async () => {
+  it('keeps a spin final: the same person always gets the same name, even with simultaneous spins', async () => {
     await openAndJoin(everyone)
-    const results = await Promise.all([draw(), draw(), draw()])
-    expect(results.every((r) => r.status === 200)).toBe(true)
-    expect((await Promise.all(results.map((r) => json(r)))).filter((r) => !r.alreadyDrawn)).toHaveLength(1)
+    const gid = await gidNow()
+    const rs = await Promise.all([1, 2, 3].map(() => call(null, 'POST', `/groups/${gid}/spin`, undefined, ENV, asGuest(OTHERS[0]))))
+    expect(rs.every((r) => r.status === 200)).toBe(true)
+    const names = (await Promise.all(rs.map((r) => json(r)))).map((x) => x.receiver.displayName)
+    expect(new Set(names).size).toBe(1)
+    expect(await db.select().from(assignments)).toHaveLength(1)
     const first = await pairs()
-    expect(first).toHaveLength(everyone.length)
-    expect((await json(await draw())).alreadyDrawn).toBe(true)
+    for (let i = 0; i < 3; i++) expect((await json(await call(null, 'POST', `/groups/${gid}/spin`, undefined, ENV, asGuest(OTHERS[0])))).receiver.displayName).toBe(names[0])
     expect(await pairs()).toEqual(first)
-    const late = await call('admin', 'PUT', '/company/admin/settings', { listComplete: false })
-    expect(late.status).toBe(409)
+  })
+  it('handles everyone spinning at the same moment without a clash', async () => {
+    await openAndJoin(everyone)
+    const gid = await gidNow()
+    const rs = await Promise.all(everyone.map((n) => call(null, 'POST', `/groups/${gid}/spin`, undefined, ENV, asGuest(n))))
+    expect(rs.every((r) => r.status === 200)).toBe(true)
+    const ps = await pairs()
+    expect(ps).toHaveLength(everyone.length)
+    expect(new Set(ps.map(([, r]) => r)).size).toBe(everyone.length)
+    expect(ps).toContainEqual([GA, RA]); expect(ps).toContainEqual([GB, RB])
+    expect((await call('admin', 'PUT', '/company/admin/settings', { listComplete: false })).status).toBe(409) // list locks once spinning starts
+  })
+  it('shows nothing before a person has spun, and an admin or outsider cannot spin for anyone', async () => {
+    await openAndJoin(everyone)
+    const gid = await gidNow()
+    const before = await json(await call(null, 'GET', `/groups/${gid}/my-santa`, undefined, ENV, asGuest(OTHERS[1])))
+    expect(before).toEqual({ drawn: false, receiver: null })
+    expect((await call(null, 'POST', `/groups/${gid}/spin`)).status).toBe(401)
+    expect((await call('visitor', 'POST', `/groups/${gid}/spin`)).status).toBe(404)
+    expect(await db.select().from(assignments)).toHaveLength(0)
   })
 })
 

@@ -18,7 +18,6 @@ import { InviteShareDialog } from '@/components/groups/InviteShareDialog'
 import { DrawPanel } from '@/components/draw/DrawPanel'
 import { RecipientPreferences } from './participantPages'
 import { RevealExperience } from '@/components/draw/RevealExperience'
-import { WheelPreview } from '@/components/landing/WheelPreview'
 import { WishlistEditor } from '@/components/wishlist/WishlistEditor'
 import { TheirWishlist } from '@/components/wishlist/TheirWishlist'
 import { AVATARS } from '@/constants/site'
@@ -46,22 +45,25 @@ function useRevealCandidates(members: GroupDetail['members'], myMemberId: string
   return names.filter((n) => !me || norm(n) !== norm(me.displayName)).map((n) => ({ displayName: n, avatar: avatars.get(norm(n)) ?? '🎅' }))
 }
 
+type MySanta = { drawn: boolean; receiver: { displayName: string; avatar: string } | null }
+
+/** The first spin asks the server to fix this person's match for good, then the wheel lands on it. */
+const spinOnServer = (groupId: string) => async () => (await api<MySanta>(`/groups/${groupId}/spin`, { method: 'POST' })).receiver!
+
 /**
- * The wheel lives here, on the signed-in participant's Home page. Before the draw: a preview of everyone on the wheel.
- * After the draw: the real reveal wheel (one spin, lands on the recipient stored by the server).
+ * The wheel lives here, on the signed-in participant's Home page. There is no organizer draw: the one spin IS the draw.
+ * It lands on the server-chosen match, which is final. Before the person has spun there is no stored match yet.
  */
 function HomeWheel({ group }: { group: GroupSummary }) {
-  const drawn = group.status === 'draw_completed' || group.status === 'completed'
-  const { data: detail } = useApi<GroupDetail>(drawn ? `/groups/${group.id}` : null)
-  const { data: santa, loading, error } = useApi<{ drawn: boolean; receiver: { displayName: string; avatar: string } | null }>(drawn ? `/groups/${group.id}/my-santa` : null)
+  const { data: detail } = useApi<GroupDetail>(`/groups/${group.id}`)
+  const { data: santa, loading, error } = useApi<MySanta>(`/groups/${group.id}/my-santa`)
   const candidates = useRevealCandidates(detail?.members ?? [], detail?.myMemberId ?? null)
-  if (!drawn) return <div className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft"><WheelPreview embedded practice /></div>
   if (loading || !detail) return <LoadingAnimation />
-  if (error || !santa?.receiver) return <p role="alert" className="font-bold text-coral">We could not load your match. <button type="button" className="underline" onClick={() => invalidateAll()}>Try again</button></p>
+  if (error) return <p role="alert" className="font-bold text-coral">We could not load your wheel. <button type="button" className="underline" onClick={() => invalidateAll()}>Try again</button></p>
   return (
     <section aria-labelledby="home-wheel" className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft">
       <h2 id="home-wheel" className="mb-4 text-3xl">Spin the Wonder Wheel</h2>
-      <RevealExperience candidates={candidates} receiver={santa.receiver} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
+      <RevealExperience candidates={candidates} receiver={santa?.receiver ?? null} onSpin={spinOnServer(group.id)} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
     </section>
   )
 }
@@ -391,15 +393,14 @@ export function GroupRules() {
 export function GroupReveal() {
   const { group } = useCtx()
   const candidates = useRevealCandidates(group.members, group.myMemberId)
-  const { data, loading, error } = useApi<{ drawn: boolean; receiver: { displayName: string; avatar: string } | null }>(`/groups/${group.id}/my-santa`)
+  const { data, loading, error } = useApi<MySanta>(`/groups/${group.id}/my-santa`)
   if (loading) return <LoadingAnimation />
   if (error) return <p role="alert" className="font-bold text-coral">{error.message}</p>
-  if (!data?.drawn || !data.receiver) return <EmptyState emoji="⏳" title="No draw yet" text="Your match appears here once the organizer runs the draw." />
   return (
     <div className="space-y-10">
-      <RevealExperience candidates={candidates} receiver={data.receiver} storageKey={`ssw-reveal:${group.id}:${group.myMemberId}`} />
-      <TheirWishlist groupId={group.id} currency={group.currency} />
-      <RecipientPreferences groupId={group.id} />
+      <RevealExperience candidates={candidates} receiver={data?.receiver ?? null} onSpin={spinOnServer(group.id)} storageKey={`ssw-reveal:${group.id}:${group.myMemberId}`} />
+      {data?.receiver && <TheirWishlist groupId={group.id} currency={group.currency} />}
+      {data?.receiver && <RecipientPreferences groupId={group.id} />}
       <FestiveButton variant="lavender" to={`/gift-genie?group=${group.id}`}>Ask the Gift Genie 🧞</FestiveButton>
     </div>
   )

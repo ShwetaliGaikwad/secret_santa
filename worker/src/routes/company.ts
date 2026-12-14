@@ -11,10 +11,11 @@ import { auditLogs, companyEvent, employees, groupMembers, groups } from '../../
 import { adminNoteUpdateSchema, employeeImportSchema, employeePatchSchema, employeeSchema, uuidParam } from '../validation'
 import { parseBody, parseId, normEmail } from '../utils/http'
 import { codeAllocator, commitImport, previewImport } from '../services/employees'
-import { claimAdmin, GUEST_DAYS, getEvent, isAdmin, issueCode, issueMissingCodes, joinWithCode, listEmployees, overview, publicEvent, publicRoster, wheelNames, adminNotes, adminUpdateNote, type EmployeeSort, type NoteType } from '../services/company'
+import { claimAdmin, GUEST_DAYS, getEvent, isAdmin, issueCode, issueMissingCodes, joinWithCode, listEmployees, overview, publicEvent, publicRoster, wheelNames, spinsStarted, adminNotes, adminUpdateNote, type EmployeeSort, type NoteType } from '../services/company'
 import { notifyReply } from '../services/notes'
 import { fixedRulesFromEnv, resolveFixedPairs } from '../services/fixedAssignments'
-import { resetDraw, runDraw } from '../services/draw'
+import { resetDraw } from '../services/draw'
+import { spinProgress } from '../services/spin'
 
 const r = new Hono<AppEnv>()
 const adminId = (c: { var: { principal: unknown } }) => (c.var.principal as { userId: string }).userId
@@ -131,8 +132,7 @@ admin.put('/settings', async (c) => {
   const db = c.var.db
   const ev = await getEvent(db)
   if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
-  const [g] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId))
-  if (g.status === 'draw_completed' && (body.listComplete === false || body.joinOpen === true)) throw new HTTPException(409, { message: 'Reset the draw before changing who can join.' })
+  if (body.listComplete === false && await spinsStarted(db, ev.groupId)) throw new HTTPException(409, { message: 'Spinning has started. Reset the draw before reopening the employee list.' })
   await db.transaction(async (tx) => {
     const flags = { ...(body.joinOpen !== undefined ? { joinOpen: body.joinOpen } : {}), ...(body.listComplete !== undefined ? { listComplete: body.listComplete } : {}) }
     if (Object.keys(flags).length) await tx.update(companyEvent).set(flags).where(eq(companyEvent.id, ev.id))
@@ -197,34 +197,22 @@ admin.delete('/participants/:employeeId', async (c) => {
   return c.body(null, 204)
 })
 
-/** Whether a draw can run. Only yes/no: the reason is deliberately not spelled out, so the hidden rules stay hidden. */
+/** Progress only: counts, never who got whom. The spin is the draw, so there is nothing for the organizer to finalize. */
 admin.get('/draw/readiness', async (c) => {
   const db = c.var.db
   const ev = await getEvent(db)
   if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
-  const members = await db.select({ id: groupMembers.id, displayName: groupMembers.displayName, employeeId: groupMembers.employeeId }).from(groupMembers).where(eq(groupMembers.groupId, ev.groupId))
   const dir = await db.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId))
   const rules = fixedRulesFromEnv(c.env)
-  const configured = !!rules && resolveFixedPairs(rules, dir, members) !== null
-  const [g] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId))
-  const drawn = g.status === 'draw_completed' || g.status === 'completed'
-  const joinedIds = new Set(members.map((m) => m.employeeId).filter(Boolean))
-  const waiting = dir.filter((e) => !joinedIds.has(e.id)).length
-  return c.json({ drawn, listComplete: ev.listComplete, participants: members.length, total: dir.length, waiting, enoughParticipants: members.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members.length >= 3 && waiting === 0 && configured && members.every((m) => m.employeeId) })
+  const configured = !!rules && resolveFixedPairs(rules, dir, dir.map((e) => ({ id: e.id, displayName: e.name }))) !== null
+  const { total, joined, spun } = await spinProgress(db, ev.groupId, ev.adminUserId)
+  return c.json({ mode: 'spin', drawn: spun > 0, listComplete: ev.listComplete, participants: joined, total, waiting: Math.max(0, total - joined), spun, configurationValid: configured, enoughParticipants: total >= 3, ready: ev.listComplete && configured && total >= 3 })
 })
 
 const confirmSchema = (word: string) => z.object({ confirm: z.literal(word, { error: `Type ${word} to confirm.` }) })
 
-admin.post('/draw', async (c) => {
-  await parseBody(c, confirmSchema('FINALIZE'))
-  const db = c.var.db
-  const ev = await getEvent(db)
-  if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
-  const rules = fixedRulesFromEnv(c.env)
-  if (!rules) throw new HTTPException(422, { message: 'Required draw configuration could not be validated.' })
-  const { alreadyDrawn } = await runDraw(db, ev.groupId, adminId(c), { fixedRules: rules, companyAuthorized: true })
-  return c.json({ drawn: true, alreadyDrawn })
-})
+/** There is no organizer draw any more: each person's spin fixes their own match. */
+admin.post('/draw', async () => { throw new HTTPException(409, { message: 'There is no organizer draw. Each person spins the wheel and their match is final.' }) })
 
 admin.post('/draw/reset', async (c) => {
   await parseBody(c, confirmSchema('RESET'))
@@ -239,8 +227,7 @@ r.route('/admin', admin)
 async function assertNotLocked(db: AppEnv['Variables']['db'], verb = 'change the list for') {
   const ev = await getEvent(db)
   if (!ev) return
-  const [g] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId))
-  if (g?.status === 'draw_completed' || g?.status === 'completed') throw new HTTPException(409, { message: `The draw is final, so you cannot ${verb} this event. Reset the draw first.` })
+  if (await spinsStarted(db, ev.groupId)) throw new HTTPException(409, { message: `Spinning has started, so you cannot ${verb} this event. Reset the draw first.` })
 }
 function duplicate(e: unknown, message = 'That name, employee ID or email is already in the directory.'): unknown {
   const text = String((e as { message?: string; cause?: { message?: string; code?: string } })?.message ?? '') + String((e as { cause?: { message?: string; code?: string } })?.cause?.message ?? '')
