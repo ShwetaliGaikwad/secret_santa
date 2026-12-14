@@ -194,12 +194,12 @@ describe('fixed assignments and the draw', () => {
     }
     expect(seen.size).toBeGreaterThan(5) // the rest really is random
   })
-  it('refuses to finalize when a required person is missing, with a generic message', async () => {
+  it('refuses to finalize until everyone on the list has joined, without naming anyone', async () => {
     await openAndJoin(everyone, everyone.filter((n) => n !== RB))
     const res = await draw()
-    expect(res.status).toBe(422)
+    expect(res.status).toBe(409)
     const text = JSON.stringify(await res.json())
-    expect(text).toContain('Required draw configuration could not be validated.')
+    expect(text).toContain('not joined yet')
     for (const n of [GA, RA, GB, RB]) expect(text).not.toContain(n)
     expect(await db.select().from(assignments)).toHaveLength(0)
     expect((await json(await call('admin', 'GET', '/company/admin/draw/readiness'))).ready).toBe(false)

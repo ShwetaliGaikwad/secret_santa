@@ -89,4 +89,18 @@ describe('randomness helpers', () => {
     expect(shuffle([1, 2, 3, 4, 5]).sort()).toEqual([1, 2, 3, 4, 5])
     expect(() => cryptoRng(0)).toThrow()
   })
+
+  it('never mirrors a fixed pair: a fixed receiver does not give back to their fixed giver', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    const forced = [{ giverId: 'a', receiverId: 'b' }, { giverId: 'c', receiverId: 'd' }]
+    for (let i = 0; i < 300; i++) {
+      const r = computeDraw({ memberIds: ids, exclusions: [], forced })
+      expect(r.ok).toBe(true)
+      if (!r.ok) return
+      expect(r.pairs.find((p) => p.giverId === 'b')?.receiverId).not.toBe('a')
+      expect(r.pairs.find((p) => p.giverId === 'd')?.receiverId).not.toBe('c')
+      expect(r.pairs.filter((p) => (p.giverId === 'a' && p.receiverId === 'b') || (p.giverId === 'c' && p.receiverId === 'd'))).toHaveLength(2)
+      expect(validateDraw({ memberIds: ids, exclusions: [], forced }, r.pairs)).toBe(true)
+    }
+  })
 })

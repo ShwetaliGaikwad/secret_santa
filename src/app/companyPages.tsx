@@ -89,7 +89,7 @@ interface Overview {
   totals: { employees: number; withAccessCode: number; joined: number; notJoined: number; wishlistsStarted: number }
 }
 interface Emp { id: string; employeeCode: string; name: string; email: string | null; department: string; hasCode: boolean; joined: boolean; locked: boolean; wishlistItems: number; loggedIn: boolean; lastLogin: string | null; accountCreated: boolean; messagesSent: number; hasPreferences: boolean }
-interface Readiness { drawn: boolean; listComplete: boolean; participants: number; enoughParticipants: boolean; configurationValid: boolean; ready: boolean }
+interface Readiness { drawn: boolean; listComplete: boolean; participants: number; total?: number; waiting?: number; enoughParticipants: boolean; configurationValid: boolean; ready: boolean }
 interface PreviewRow { line: number; status: 'new' | 'update' | 'duplicate' | 'invalid'; reason?: string; data?: { name: string } }
 interface IssuedCode { id: string; name: string; employeeCode: string; code: string }
 
@@ -290,7 +290,7 @@ function Dashboard() {
         <h2 className="font-display text-2xl font-bold">Secret Santa draw</h2>
         <ul className="mt-2 space-y-1 text-sm font-semibold">
           <li>{ready?.listComplete ? '✅' : '⬜'} Employee list marked complete</li>
-          <li>{ready?.enoughParticipants ? '✅' : '⬜'} At least 3 people have joined ({ready?.participants ?? 0} so far)</li>
+          <li>{ready && ready.waiting === 0 ? '✅' : '⬜'} Everyone has joined ({ready?.participants ?? 0} of {ready?.total ?? '…'}){ready && ready.waiting ? `, ${ready.waiting} still to join` : ''}</li>
           <li>{ready?.configurationValid ? '✅' : '⬜'} Private draw configuration is valid</li>
         </ul>
         {drawn ? <p className="mt-3 rounded-2xl bg-mint/40 p-3 font-bold">The draw is final. Assignments are private and cannot change unless you reset.</p>

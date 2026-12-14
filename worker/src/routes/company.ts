@@ -203,12 +203,14 @@ admin.get('/draw/readiness', async (c) => {
   const ev = await getEvent(db)
   if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
   const members = await db.select({ id: groupMembers.id, displayName: groupMembers.displayName, employeeId: groupMembers.employeeId }).from(groupMembers).where(eq(groupMembers.groupId, ev.groupId))
-  const dir = await db.select({ name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId))
+  const dir = await db.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId))
   const rules = fixedRulesFromEnv(c.env)
   const configured = !!rules && resolveFixedPairs(rules, dir, members) !== null
   const [g] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId))
   const drawn = g.status === 'draw_completed' || g.status === 'completed'
-  return c.json({ drawn, listComplete: ev.listComplete, participants: members.length, enoughParticipants: members.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members.length >= 3 && configured && members.every((m) => m.employeeId) })
+  const joinedIds = new Set(members.map((m) => m.employeeId).filter(Boolean))
+  const waiting = dir.filter((e) => !joinedIds.has(e.id)).length
+  return c.json({ drawn, listComplete: ev.listComplete, participants: members.length, total: dir.length, waiting, enoughParticipants: members.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members.length >= 3 && waiting === 0 && configured && members.every((m) => m.employeeId) })
 })
 
 const confirmSchema = (word: string) => z.object({ confirm: z.literal(word, { error: `Type ${word} to confirm.` }) })

@@ -92579,6 +92579,7 @@ function computeDraw(input2, rng = cryptoRng) {
     fixedGivers.add(giverId);
     fixedReceivers.add(receiverId);
   }
+  for (const { giverId, receiverId } of forced) banned.add(`${receiverId}\0${giverId}`);
   const poolGivers = ids.filter((g2) => !fixedGivers.has(g2));
   const poolReceivers = ids.filter((r13) => !fixedReceivers.has(r13));
   const options = /* @__PURE__ */ new Map();
@@ -92618,6 +92619,7 @@ function validateDraw(input2, pairs) {
     receivers.add(receiverId);
   }
   if (givers.size !== n || receivers.size !== n) return false;
+  if ((input2.forced ?? []).some((f) => pairs.some((p) => p.giverId === f.receiverId && p.receiverId === f.giverId))) return false;
   return (input2.forced ?? []).every((f) => pairs.some((p) => p.giverId === f.giverId && p.receiverId === f.receiverId));
 }
 
@@ -92638,6 +92640,9 @@ async function runDraw(db, groupId, organizerId, opts = {}) {
       if (!opts.companyAuthorized) throw new HTTPException(403, { message: "Use the administrator dashboard to run this draw." });
       if (!company.listComplete) throw new HTTPException(409, { message: "Mark the employee list as complete before drawing." });
       const dir = await tx.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, company.adminUserId));
+      const joined = new Set(members2.map((m) => m.employeeId).filter(Boolean));
+      const waiting = dir.filter((e) => !joined.has(e.id)).length;
+      if (waiting > 0) throw new HTTPException(409, { message: `${waiting} ${waiting === 1 ? "person has" : "people have"} not joined yet. Everyone on the employee list must join before the draw.` });
       const pairs = members2.every((m) => m.employeeId) ? resolveFixedPairs(opts.fixedRules ?? [], dir, members2) : null;
       if (!pairs) throw new HTTPException(422, { message: CONFIG_ERROR });
       forced = pairs;
@@ -92876,12 +92881,14 @@ admin.get("/draw/readiness", async (c) => {
   const ev = await getEvent(db);
   if (!ev) throw new HTTPException(404, { message: "Event not found." });
   const members2 = await db.select({ id: groupMembers.id, displayName: groupMembers.displayName, employeeId: groupMembers.employeeId }).from(groupMembers).where(eq(groupMembers.groupId, ev.groupId));
-  const dir = await db.select({ name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId));
+  const dir = await db.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, ev.adminUserId));
   const rules = fixedRulesFromEnv(c.env);
   const configured = !!rules && resolveFixedPairs(rules, dir, members2) !== null;
   const [g2] = await db.select({ status: groups.status }).from(groups).where(eq(groups.id, ev.groupId));
   const drawn = g2.status === "draw_completed" || g2.status === "completed";
-  return c.json({ drawn, listComplete: ev.listComplete, participants: members2.length, enoughParticipants: members2.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members2.length >= 3 && configured && members2.every((m) => m.employeeId) });
+  const joinedIds = new Set(members2.map((m) => m.employeeId).filter(Boolean));
+  const waiting = dir.filter((e) => !joinedIds.has(e.id)).length;
+  return c.json({ drawn, listComplete: ev.listComplete, participants: members2.length, total: dir.length, waiting, enoughParticipants: members2.length >= 3, configurationValid: configured, ready: !drawn && ev.listComplete && members2.length >= 3 && waiting === 0 && configured && members2.every((m) => m.employeeId) });
 });
 var confirmSchema = (word) => external_exports.object({ confirm: external_exports.literal(word, { error: `Type ${word} to confirm.` }) });
 admin.post("/draw", async (c) => {

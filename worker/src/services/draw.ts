@@ -42,6 +42,10 @@ export async function runDraw(db: Db, groupId: string, organizerId: string, opts
       if (!opts.companyAuthorized) throw new HTTPException(403, { message: 'Use the administrator dashboard to run this draw.' })
       if (!company.listComplete) throw new HTTPException(409, { message: 'Mark the employee list as complete before drawing.' })
       const dir = await tx.select({ id: employees.id, name: employees.name }).from(employees).where(eq(employees.ownerId, company.adminUserId))
+      // Nobody can be left out: every person on the employee list must have joined before the draw is final.
+      const joined = new Set(members.map((m) => m.employeeId).filter(Boolean))
+      const waiting = dir.filter((e) => !joined.has(e.id)).length
+      if (waiting > 0) throw new HTTPException(409, { message: `${waiting} ${waiting === 1 ? 'person has' : 'people have'} not joined yet. Everyone on the employee list must join before the draw.` })
       const pairs = members.every((m) => m.employeeId) ? resolveFixedPairs(opts.fixedRules ?? [], dir, members) : null
       if (!pairs) throw new HTTPException(422, { message: CONFIG_ERROR })
       forced = pairs
