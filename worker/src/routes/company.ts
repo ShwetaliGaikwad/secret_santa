@@ -2,13 +2,13 @@ import { Hono } from 'hono'
 import { setCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 import { createMiddleware } from 'hono/factory'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type { AppEnv } from '../middleware/context'
 import { GUEST_COOKIE, requirePrincipal, requireUser } from '../middleware/context'
 import { isProd } from '../env'
-import { assignments, auditLogs, companyEvent, employees, groupMembers, groups } from '../../../database/schema'
+import { assignments, auditLogs, companyEvent, employees, groupMembers, groups, wishlistItems, wishlists } from '../../../database/schema'
 import { adminNoteUpdateSchema, employeeImportSchema, employeePatchSchema, employeeSchema, uuidParam } from '../validation'
 import { parseBody, parseId, normEmail } from '../utils/http'
 import { codeAllocator, commitImport, previewImport } from '../services/employees'
@@ -221,6 +221,19 @@ admin.get('/assignments', async (c) => {
     .where(eq(assignments.groupId, ev.groupId))
   rows.sort((a, b) => a.giver.localeCompare(b.giver))
   return c.json({ assignments: rows })
+})
+
+/** Admin only, read-only: every member's saved wishlist. Who reserved an item is never included. */
+admin.get('/wishlists', async (c) => {
+  const db = c.var.db
+  const ev = await getEvent(db)
+  if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
+  const members = await db.select({ id: groupMembers.id, name: groupMembers.displayName }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), ne(groupMembers.status, 'invited')))
+  const rows = await db.select({ owner: wishlists.ownerMemberId, title: wishlistItems.title, description: wishlistItems.description, category: wishlistItems.category, priority: wishlistItems.priority, estimatedPrice: wishlistItems.estimatedPrice, url: wishlistItems.url })
+    .from(wishlistItems).innerJoin(wishlists, eq(wishlists.id, wishlistItems.wishlistId)).where(eq(wishlists.groupId, ev.groupId)).orderBy(wishlistItems.createdAt)
+  const out = members.map((m) => ({ name: m.name, items: rows.filter((r) => r.owner === m.id).map((r) => ({ title: r.title, description: r.description, category: r.category, priority: r.priority, estimatedPrice: r.estimatedPrice, url: r.url })) }))
+  out.sort((a, b) => a.name.localeCompare(b.name))
+  return c.json({ wishlists: out })
 })
 
 const confirmSchema = (word: string) => z.object({ confirm: z.literal(word, { error: `Type ${word} to confirm.` }) })

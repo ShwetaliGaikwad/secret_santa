@@ -163,6 +163,7 @@ function Dashboard() {
   const [sort, setSort] = useState<'name' | 'status' | 'last-login'>('name')
   const { data: list } = useApi<{ employees: Emp[] }>(`/company/admin/employees?filter=${filter}&sort=${sort}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
   const { data: ready } = useApi<Readiness>('/company/admin/draw/readiness')
+  const { data: wishes } = useApi<{ wishlists: { name: string; items: { title: string; description: string; category: string | null; estimatedPrice: number | null; url: string | null }[] }[] }>('/company/admin/wishlists')
   const { data: assigned } = useApi<{ assignments: { giver: string; receiver: string }[] }>('/company/admin/assignments')
   const [note, setNote] = useState('')
   const [err, setErr] = useState('')
@@ -314,6 +315,23 @@ function Dashboard() {
           </div>
         </div>
       )}
+      <div className={card}>
+        <h2 className="font-display text-2xl font-bold">Wishlists</h2>
+        <ul className="mt-3 space-y-3">
+          {(wishes?.wishlists ?? []).map((w) => (
+            <li key={w.name} className="rounded-2xl bg-white p-3">
+              <p className="font-display text-lg font-bold">{w.name}</p>
+              {w.items.length === 0 ? <p className="text-sm font-semibold text-plum/60">No items yet</p> : (
+                <ul className="mt-1 space-y-1 text-sm">
+                  {w.items.map((i, n) => (
+                    <li key={n} className="break-words"><b>{i.title}</b>{i.category && ` · ${i.category}`}{i.estimatedPrice != null && ` · about ₹${i.estimatedPrice}`}{i.description && <span className="text-plum/75"> — {i.description}</span>}{i.url && <> · <a href={i.url} target="_blank" rel="noopener noreferrer nofollow" className="font-bold text-lavender underline">link</a></>}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
       <NotesAdmin />
     </section>
   )

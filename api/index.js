@@ -92961,6 +92961,16 @@ admin.get("/assignments", async (c) => {
   rows.sort((a2, b2) => a2.giver.localeCompare(b2.giver));
   return c.json({ assignments: rows });
 });
+admin.get("/wishlists", async (c) => {
+  const db = c.var.db;
+  const ev = await getEvent(db);
+  if (!ev) throw new HTTPException(404, { message: "Event not found." });
+  const members2 = await db.select({ id: groupMembers.id, name: groupMembers.displayName }).from(groupMembers).where(and(eq(groupMembers.groupId, ev.groupId), ne(groupMembers.status, "invited")));
+  const rows = await db.select({ owner: wishlists.ownerMemberId, title: wishlistItems.title, description: wishlistItems.description, category: wishlistItems.category, priority: wishlistItems.priority, estimatedPrice: wishlistItems.estimatedPrice, url: wishlistItems.url }).from(wishlistItems).innerJoin(wishlists, eq(wishlists.id, wishlistItems.wishlistId)).where(eq(wishlists.groupId, ev.groupId)).orderBy(wishlistItems.createdAt);
+  const out = members2.map((m) => ({ name: m.name, items: rows.filter((r13) => r13.owner === m.id).map((r13) => ({ title: r13.title, description: r13.description, category: r13.category, priority: r13.priority, estimatedPrice: r13.estimatedPrice, url: r13.url })) }));
+  out.sort((a2, b2) => a2.name.localeCompare(b2.name));
+  return c.json({ wishlists: out });
+});
 var confirmSchema = (word) => external_exports.object({ confirm: external_exports.literal(word, { error: `Type ${word} to confirm.` }) });
 admin.post("/draw", async () => {
   throw new HTTPException(409, { message: "There is no organizer draw. Each person spins the wheel and their match is final." });
