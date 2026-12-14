@@ -247,6 +247,18 @@ describe('fixed assignments and the draw', () => {
     expect((await call('admin', 'POST', `/groups/${gid}/draw`)).status).toBe(403)
     expect(await db.select().from(assignments)).toHaveLength(0)
   })
+  it('shows the admin only the matches that exist, and nobody else', async () => {
+    await openAndJoin(everyone)
+    const gid = await gidNow()
+    expect((await json(await call('admin', 'GET', '/company/admin/assignments'))).assignments).toEqual([])
+    await call(null, 'POST', `/groups/${gid}/spin`, undefined, ENV, asGuest(OTHERS[0]))
+    const rows = (await json(await call('admin', 'GET', '/company/admin/assignments'))).assignments
+    expect(rows).toHaveLength(1)
+    expect(Object.keys(rows[0]).sort()).toEqual(['giver', 'receiver'])
+    expect(rows[0].giver).toBe(OTHERS[0])
+    expect((await call(null, 'GET', '/company/admin/assignments')).status).toBeGreaterThanOrEqual(400)
+    expect((await call(null, 'GET', '/company/admin/assignments', undefined, ENV, asGuest(OTHERS[0]))).status).toBeGreaterThanOrEqual(400)
+  })
   it('keeps a spin final: the same person always gets the same name, even with simultaneous spins', async () => {
     await openAndJoin(everyone)
     const gid = await gidNow()

@@ -3,11 +3,12 @@ import { setCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
 import { createMiddleware } from 'hono/factory'
 import { and, eq } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type { AppEnv } from '../middleware/context'
 import { GUEST_COOKIE, requirePrincipal, requireUser } from '../middleware/context'
 import { isProd } from '../env'
-import { auditLogs, companyEvent, employees, groupMembers, groups } from '../../../database/schema'
+import { assignments, auditLogs, companyEvent, employees, groupMembers, groups } from '../../../database/schema'
 import { adminNoteUpdateSchema, employeeImportSchema, employeePatchSchema, employeeSchema, uuidParam } from '../validation'
 import { parseBody, parseId, normEmail } from '../utils/http'
 import { codeAllocator, commitImport, previewImport } from '../services/employees'
@@ -207,6 +208,19 @@ admin.get('/draw/readiness', async (c) => {
   const configured = !!rules && resolveFixedPairs(rules, dir, dir.map((e) => ({ id: e.id, displayName: e.name }))) !== null
   const { total, joined, spun } = await spinProgress(db, ev.groupId, ev.adminUserId)
   return c.json({ mode: 'spin', drawn: spun > 0, listComplete: ev.listComplete, participants: joined, total, waiting: Math.max(0, total - joined), spun, configurationValid: configured, enoughParticipants: total >= 3, ready: ev.listComplete && configured && total >= 3 })
+})
+
+/** Admin only (the whole admin router is guarded). Empty until someone has spun; read-only, never changes a match. */
+admin.get('/assignments', async (c) => {
+  const db = c.var.db
+  const ev = await getEvent(db)
+  if (!ev) throw new HTTPException(404, { message: 'Event not found.' })
+  const giver = alias(groupMembers, 'giver'), receiver = alias(groupMembers, 'receiver')
+  const rows = await db.select({ giver: giver.displayName, receiver: receiver.displayName }).from(assignments)
+    .innerJoin(giver, eq(giver.id, assignments.giverId)).innerJoin(receiver, eq(receiver.id, assignments.receiverId))
+    .where(eq(assignments.groupId, ev.groupId))
+  rows.sort((a, b) => a.giver.localeCompare(b.giver))
+  return c.json({ assignments: rows })
 })
 
 const confirmSchema = (word: string) => z.object({ confirm: z.literal(word, { error: `Type ${word} to confirm.` }) })

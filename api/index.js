@@ -6940,17 +6940,17 @@ var require_stdio = __commonJS({
   "node_modules/execa/lib/stdio.js"(exports, module) {
     "use strict";
     var aliases = ["stdin", "stdout", "stderr"];
-    var hasAlias = (options) => aliases.some((alias) => options[alias] !== void 0);
+    var hasAlias = (options) => aliases.some((alias2) => options[alias2] !== void 0);
     var normalizeStdio = (options) => {
       if (!options) {
         return;
       }
       const { stdio } = options;
       if (stdio === void 0) {
-        return aliases.map((alias) => options[alias]);
+        return aliases.map((alias2) => options[alias2]);
       }
       if (hasAlias(options)) {
-        throw new Error(`It's not possible to provide \`stdio\` in combination with one of ${aliases.map((alias) => `\`${alias}\``).join(", ")}`);
+        throw new Error(`It's not possible to provide \`stdio\` in combination with one of ${aliases.map((alias2) => `\`${alias2}\``).join(", ")}`);
       }
       if (typeof stdio === "string") {
         return stdio;
@@ -37558,11 +37558,11 @@ var init_alias_node = __esm({
       is(node2) {
         return node2.kind === "AliasNode";
       },
-      create(node2, alias) {
+      create(node2, alias2) {
         return freeze({
           kind: "AliasNode",
           node: node2,
-          alias
+          alias: alias2
         });
       }
     });
@@ -38347,8 +38347,8 @@ function parseStringReference(ref) {
 function parseAliasedStringReference(ref) {
   const ALIAS_SEPARATOR = " as ";
   if (ref.includes(ALIAS_SEPARATOR)) {
-    const [columnRef, alias] = ref.split(ALIAS_SEPARATOR).map(trim);
-    return AliasNode.create(parseStringReference(columnRef), IdentifierNode.create(alias));
+    const [columnRef, alias2] = ref.split(ALIAS_SEPARATOR).map(trim);
+    return AliasNode.create(parseStringReference(columnRef), IdentifierNode.create(alias2));
   } else {
     return parseStringReference(ref);
   }
@@ -45498,8 +45498,8 @@ var init_expression_wrapper = __esm({
       get expressionType() {
         return void 0;
       }
-      as(alias) {
-        return new AliasedExpressionWrapper(this, alias);
+      as(alias2) {
+        return new AliasedExpressionWrapper(this, alias2);
       }
       or(...args) {
         return new OrWrapper(OrNode.create(this.#node, parseValueBinaryOperationOrExpression(args)));
@@ -45535,9 +45535,9 @@ var init_expression_wrapper = __esm({
     AliasedExpressionWrapper = class {
       #expr;
       #alias;
-      constructor(expr, alias) {
+      constructor(expr, alias2) {
         this.#expr = expr;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       /** @private */
       get expression() {
@@ -45560,8 +45560,8 @@ var init_expression_wrapper = __esm({
       get expressionType() {
         return void 0;
       }
-      as(alias) {
-        return new AliasedExpressionWrapper(this, alias);
+      as(alias2) {
+        return new AliasedExpressionWrapper(this, alias2);
       }
       or(...args) {
         return new _OrWrapper(OrNode.create(this.#node, parseValueBinaryOperationOrExpression(args)));
@@ -45588,8 +45588,8 @@ var init_expression_wrapper = __esm({
       get expressionType() {
         return void 0;
       }
-      as(alias) {
-        return new AliasedExpressionWrapper(this, alias);
+      as(alias2) {
+        return new AliasedExpressionWrapper(this, alias2);
       }
       and(...args) {
         return new _AndWrapper(AndNode.create(this.#node, parseValueBinaryOperationOrExpression(args)));
@@ -45894,8 +45894,8 @@ var init_select_query_builder = __esm({
           queryNode: SelectQueryNode.cloneWithSetOperations(this.#props.queryNode, parseSetOperations("except", expression, true))
         });
       }
-      as(alias) {
-        return new AliasedSelectQueryBuilderImpl(this, alias);
+      as(alias2) {
+        return new AliasedSelectQueryBuilderImpl(this, alias2);
       }
       clearSelect() {
         return new _a6({
@@ -46018,9 +46018,9 @@ var init_select_query_builder = __esm({
     AliasedSelectQueryBuilderImpl = class {
       #queryBuilder;
       #alias;
-      constructor(queryBuilder, alias) {
+      constructor(queryBuilder, alias2) {
         this.#queryBuilder = queryBuilder;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       get expression() {
         return this.#queryBuilder;
@@ -46157,8 +46157,8 @@ var init_aggregate_function_builder = __esm({
        * from "person"
        * ```
        */
-      as(alias) {
-        return new AliasedAggregateFunctionBuilder(this, alias);
+      as(alias2) {
+        return new AliasedAggregateFunctionBuilder(this, alias2);
       }
       /**
        * Adds a `distinct` clause inside the function.
@@ -46333,9 +46333,9 @@ var init_aggregate_function_builder = __esm({
     AliasedAggregateFunctionBuilder = class {
       #aggregateFunctionBuilder;
       #alias;
-      constructor(aggregateFunctionBuilder, alias) {
+      constructor(aggregateFunctionBuilder, alias2) {
         this.#aggregateFunctionBuilder = aggregateFunctionBuilder;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       /** @private */
       get expression() {
@@ -46791,8 +46791,8 @@ var init_json_path_builder = __esm({
       get expressionType() {
         return void 0;
       }
-      as(alias) {
-        return new AliasedJSONPathBuilder(this, alias);
+      as(alias2) {
+        return new AliasedJSONPathBuilder(this, alias2);
       }
       /**
        * Change the output type of the json path.
@@ -46813,9 +46813,9 @@ var init_json_path_builder = __esm({
     AliasedJSONPathBuilder = class {
       #jsonPath;
       #alias;
-      constructor(jsonPath, alias) {
+      constructor(jsonPath, alias2) {
         this.#jsonPath = jsonPath;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       /** @private */
       get expression() {
@@ -47141,8 +47141,8 @@ var init_dynamic_table_builder = __esm({
       constructor(table2) {
         this.#table = table2;
       }
-      as(alias) {
-        return new AliasedDynamicTableBuilder(this.#table, alias);
+      as(alias2) {
+        return new AliasedDynamicTableBuilder(this.#table, alias2);
       }
     };
     AliasedDynamicTableBuilder = class {
@@ -47154,9 +47154,9 @@ var init_dynamic_table_builder = __esm({
       get alias() {
         return this.#alias;
       }
-      constructor(table2, alias) {
+      constructor(table2, alias2) {
         this.#table = table2;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       toOperationNode() {
         return AliasNode.create(parseTable(this.#table), IdentifierNode.create(this.#alias));
@@ -47185,8 +47185,8 @@ function parseTableExpression(table2) {
 function parseAliasedTable(from) {
   const ALIAS_SEPARATOR = " as ";
   if (from.includes(ALIAS_SEPARATOR)) {
-    const [table2, alias] = from.split(ALIAS_SEPARATOR).map(trim2);
-    return AliasNode.create(parseTable(table2), IdentifierNode.create(alias));
+    const [table2, alias2] = from.split(ALIAS_SEPARATOR).map(trim2);
+    return AliasNode.create(parseTable(table2), IdentifierNode.create(alias2));
   } else {
     return parseTable(from);
   }
@@ -52776,8 +52776,8 @@ var init_raw_builder = __esm({
       get isRawBuilder() {
         return true;
       }
-      as(alias) {
-        return new AliasedRawBuilderImpl(this, alias);
+      as(alias2) {
+        return new AliasedRawBuilderImpl(this, alias2);
       }
       $castTo() {
         return new _RawBuilderImpl({ ...this.#props });
@@ -52815,9 +52815,9 @@ var init_raw_builder = __esm({
     AliasedRawBuilderImpl = class {
       #rawBuilder;
       #alias;
-      constructor(rawBuilder, alias) {
+      constructor(rawBuilder, alias2) {
         this.#rawBuilder = rawBuilder;
-        this.#alias = alias;
+        this.#alias = alias2;
       }
       get expression() {
         return this.#rawBuilder;
@@ -65333,12 +65333,12 @@ function pgEnumObjectWithSchema(enumName, values, schema2) {
 // node_modules/drizzle-orm/subquery.js
 var Subquery = class {
   static [entityKind] = "Subquery";
-  constructor(sql3, fields, alias, isWith = false, usedTables = []) {
+  constructor(sql3, fields, alias2, isWith = false, usedTables = []) {
     this._ = {
       brand: "Subquery",
       sql: sql3,
       selectedFields: fields,
-      alias,
+      alias: alias2,
       isWith,
       usedTables
     };
@@ -65662,11 +65662,11 @@ var SQL = class _SQL {
   getSQL() {
     return this;
   }
-  as(alias) {
-    if (alias === void 0) {
+  as(alias2) {
+    if (alias2 === void 0) {
       return this;
     }
-    return new _SQL.Aliased(this, alias);
+    return new _SQL.Aliased(this, alias2);
   }
   mapWith(decoder2) {
     this.decoder = typeof decoder2 === "function" ? { mapFromDriverValue: decoder2 } : decoder2;
@@ -65862,8 +65862,8 @@ var ColumnAliasProxyHandler = class {
   }
 };
 var TableAliasProxyHandler = class {
-  constructor(alias, replaceOriginalName) {
-    this.alias = alias;
+  constructor(alias2, replaceOriginalName) {
+    this.alias = alias2;
     this.replaceOriginalName = replaceOriginalName;
   }
   static [entityKind] = "TableAliasProxyHandler";
@@ -65906,8 +65906,8 @@ var TableAliasProxyHandler = class {
   }
 };
 var RelationTableAliasProxyHandler = class {
-  constructor(alias) {
-    this.alias = alias;
+  constructor(alias2) {
+    this.alias = alias2;
   }
   static [entityKind] = "RelationTableAliasProxyHandler";
   get(target, prop) {
@@ -65926,19 +65926,19 @@ function aliasedTableColumn(column, tableAlias) {
     new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
   );
 }
-function mapColumnsInAliasedSQLToAlias(query, alias) {
-  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias), query.fieldAlias);
+function mapColumnsInAliasedSQLToAlias(query, alias2) {
+  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias2), query.fieldAlias);
 }
-function mapColumnsInSQLToAlias(query, alias) {
+function mapColumnsInSQLToAlias(query, alias2) {
   return sql.join(query.queryChunks.map((c) => {
     if (is(c, Column)) {
-      return aliasedTableColumn(c, alias);
+      return aliasedTableColumn(c, alias2);
     }
     if (is(c, SQL)) {
-      return mapColumnsInSQLToAlias(c, alias);
+      return mapColumnsInSQLToAlias(c, alias2);
     }
     if (is(c, SQL.Aliased)) {
-      return mapColumnsInAliasedSQLToAlias(c, alias);
+      return mapColumnsInAliasedSQLToAlias(c, alias2);
     }
     return c;
   }));
@@ -68655,8 +68655,8 @@ var PgDialect = class {
     const tableName = table2[PgTable.Symbol.Name];
     const tableSchema = table2[PgTable.Symbol.Schema];
     const origTableName = table2[PgTable.Symbol.OriginalName];
-    const alias = tableName === origTableName ? void 0 : tableName;
-    const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}`;
+    const alias2 = tableName === origTableName ? void 0 : tableName;
+    const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}`;
     const setSql = this.buildUpdateSet(table2, set2);
     const fromSql = from && sql.join([sql.raw(" from "), this.buildFromTable(from)]);
     const joinsSql = this.buildJoins(joins);
@@ -68740,17 +68740,17 @@ var PgDialect = class {
         const tableName = table2[PgTable.Symbol.Name];
         const tableSchema = table2[PgTable.Symbol.Schema];
         const origTableName = table2[PgTable.Symbol.OriginalName];
-        const alias = tableName === origTableName ? void 0 : joinMeta.alias;
+        const alias2 = tableName === origTableName ? void 0 : joinMeta.alias;
         joinsArray.push(
-          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
+          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
         );
       } else if (is(table2, View)) {
         const viewName = table2[ViewBaseConfig].name;
         const viewSchema = table2[ViewBaseConfig].schema;
         const origViewName = table2[ViewBaseConfig].originalName;
-        const alias = viewName === origViewName ? void 0 : joinMeta.alias;
+        const alias2 = viewName === origViewName ? void 0 : joinMeta.alias;
         joinsArray.push(
-          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias && sql` ${sql.identifier(alias)}`}${onSql}`
+          sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
         );
       } else {
         joinsArray.push(
@@ -68792,7 +68792,7 @@ var PgDialect = class {
     const fieldsList = fieldsFlat ?? orderSelectedFields(fields);
     for (const f of fieldsList) {
       if (is(f.field, Column) && getTableName(f.field.table) !== (is(table2, Subquery) ? table2._.alias : is(table2, PgViewBase) ? table2[ViewBaseConfig].name : is(table2, SQL) ? void 0 : getTableName(table2)) && !((table22) => joins?.some(
-        ({ alias }) => alias === (table22[Table.Symbol.IsAlias] ? getTableName(table22) : table22[Table.Symbol.BaseName])
+        ({ alias: alias2 }) => alias2 === (table22[Table.Symbol.IsAlias] ? getTableName(table22) : table22[Table.Symbol.BaseName])
       ))(f.field.table)) {
         const tableName = getTableName(f.field.table);
         throw new Error(
@@ -70399,15 +70399,15 @@ var PgSelectQueryBuilderBase = class extends TypedQueryBuilder {
     const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
     return rest;
   }
-  as(alias) {
+  as(alias2) {
     const usedTables = [];
     usedTables.push(...extractUsedTable(this.config.table));
     if (this.config.joins) {
       for (const it2 of this.config.joins) usedTables.push(...extractUsedTable(it2.table));
     }
     return new Proxy(
-      new Subquery(this.getSQL(), this.config.fields, alias, false, [...new Set(usedTables)]),
-      new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+      new Subquery(this.getSQL(), this.config.fields, alias2, false, [...new Set(usedTables)]),
+      new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
     );
   }
   /** @internal */
@@ -70508,7 +70508,7 @@ var QueryBuilder = class {
     this.dialect = is(dialect, PgDialect) ? dialect : void 0;
     this.dialectConfig = is(dialect, PgDialect) ? void 0 : dialect;
   }
-  $with = (alias, selection) => {
+  $with = (alias2, selection) => {
     const queryBuilder = this;
     const as = (qb) => {
       if (typeof qb === "function") {
@@ -70518,10 +70518,10 @@ var QueryBuilder = class {
         new WithSubquery(
           qb.getSQL(),
           selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-          alias,
+          alias2,
           true
         ),
-        new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+        new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
       );
     };
     return { as };
@@ -71415,7 +71415,7 @@ var PgDatabase = class {
    * const result = await db.with(sq).select({ name: sq.name }).from(sq);
    * ```
    */
-  $with = (alias, selection) => {
+  $with = (alias2, selection) => {
     const self = this;
     const as = (qb) => {
       if (typeof qb === "function") {
@@ -71425,10 +71425,10 @@ var PgDatabase = class {
         new WithSubquery(
           qb.getSQL(),
           selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-          alias,
+          alias2,
           true
         ),
-        new SelectionProxyHandler({ alias, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+        new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
       );
     };
     return { as };
@@ -71652,6 +71652,11 @@ async function hashQuery(sql3, params) {
   const hashArray = [...new Uint8Array(hashBuffer)];
   const hashHex = hashArray.map((b2) => b2.toString(16).padStart(2, "0")).join("");
   return hashHex;
+}
+
+// node_modules/drizzle-orm/pg-core/alias.js
+function alias(table2, alias2) {
+  return new Proxy(table2, new TableAliasProxyHandler(alias2, false));
 }
 
 // node_modules/drizzle-orm/pg-core/session.js
@@ -92946,6 +92951,15 @@ admin.get("/draw/readiness", async (c) => {
   const configured = !!rules && resolveFixedPairs(rules, dir, dir.map((e) => ({ id: e.id, displayName: e.name }))) !== null;
   const { total, joined, spun } = await spinProgress(db, ev.groupId, ev.adminUserId);
   return c.json({ mode: "spin", drawn: spun > 0, listComplete: ev.listComplete, participants: joined, total, waiting: Math.max(0, total - joined), spun, configurationValid: configured, enoughParticipants: total >= 3, ready: ev.listComplete && configured && total >= 3 });
+});
+admin.get("/assignments", async (c) => {
+  const db = c.var.db;
+  const ev = await getEvent(db);
+  if (!ev) throw new HTTPException(404, { message: "Event not found." });
+  const giver = alias(groupMembers, "giver"), receiver = alias(groupMembers, "receiver");
+  const rows = await db.select({ giver: giver.displayName, receiver: receiver.displayName }).from(assignments).innerJoin(giver, eq(giver.id, assignments.giverId)).innerJoin(receiver, eq(receiver.id, assignments.receiverId)).where(eq(assignments.groupId, ev.groupId));
+  rows.sort((a2, b2) => a2.giver.localeCompare(b2.giver));
+  return c.json({ assignments: rows });
 });
 var confirmSchema = (word) => external_exports.object({ confirm: external_exports.literal(word, { error: `Type ${word} to confirm.` }) });
 admin.post("/draw", async () => {

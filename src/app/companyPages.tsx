@@ -163,6 +163,7 @@ function Dashboard() {
   const [sort, setSort] = useState<'name' | 'status' | 'last-login'>('name')
   const { data: list } = useApi<{ employees: Emp[] }>(`/company/admin/employees?filter=${filter}&sort=${sort}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
   const { data: ready } = useApi<Readiness>('/company/admin/draw/readiness')
+  const { data: assigned } = useApi<{ assignments: { giver: string; receiver: string }[] }>('/company/admin/assignments')
   const [note, setNote] = useState('')
   const [err, setErr] = useState('')
   const [codes, setCodes] = useState<IssuedCode[]>([])
@@ -302,6 +303,17 @@ function Dashboard() {
         </div>
         <p className="mt-2 text-sm text-plum/70">Resetting deletes every match and private chat so everyone can spin again. It does not remove anyone who joined.</p>
       </div>
+      {drawn && (
+        <div className={card}>
+          <h2 className="font-display text-2xl font-bold">Secret Santa Assignments</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr><th className="p-2">Employee name</th><th className="p-2">Assigned recipient name</th></tr></thead>
+              <tbody>{(assigned?.assignments ?? []).map((a) => <tr key={a.giver} className="border-t border-plum/10"><td className="p-2 font-semibold">{a.giver}</td><td className="p-2">{a.receiver}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <NotesAdmin />
     </section>
   )
