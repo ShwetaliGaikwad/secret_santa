@@ -86,7 +86,6 @@ export function DashboardPage() {
     { title: 'Complete your wishlist', hint: 'Wishlists arrive in Milestone 5', to: '/wishlist', done: false },
     { title: 'Invite your friends', hint: 'Get at least 3 people into a group', to: first ? `/groups/${first.id}/members` : '/groups/new', done: groups.some((g) => g.participantCount >= MIN_PARTICIPANTS) },
     { title: 'Discover your Secret Santa', hint: 'Available after the draw', to: '/groups', done: groups.some((g) => g.status === 'draw_completed') },
-    { title: 'Send an anonymous hint', hint: 'Messaging arrives in Milestone 6', to: '/messages', done: false },
     { title: 'Find a thoughtful gift', hint: 'Ask the Gift Genie', to: '/gift-genie', done: false },
   ]
   const logout = async () => {
@@ -318,7 +317,7 @@ export function GroupLayout() {
       </header>
       {delErr && <p role="alert" className="font-bold text-coral">{delErr}</p>}
       <nav aria-label="Group" className="flex gap-2 overflow-x-auto">
-        {[['', 'Event information'], ['members', 'Members'], ['rules', 'Rules'], ['wishlist', 'My wishlist'], ['preferences', 'My gift preferences'], ['notes', 'My personal notes'], ['organizer', 'Messages to organizer'], ...(drawn ? [['reveal', 'My Secret Santa'], ['messages', 'Messages']] : [])].map(([p, l]) => (
+        {[['', 'Event information'], ['members', 'Members'], ['rules', 'Rules'], ['wishlist', 'My wishlist'], ...(drawn ? [['reveal', 'My Secret Santa']] : [])].map(([p, l]) => (
           <NavLink key={p} end to={`/groups/${group.id}${p ? '/' + p : ''}`} className={({ isActive }) => `whitespace-nowrap rounded-full px-5 py-2 font-display font-semibold ${isActive ? 'bg-plum text-white' : 'bg-white'}`}>{l}</NavLink>
         ))}
         <NavLink to="/notifications" className="whitespace-nowrap rounded-full bg-white px-5 py-2 font-display font-semibold">Notifications</NavLink>

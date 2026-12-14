@@ -14,7 +14,7 @@ import { existsSync } from 'node:fs'
 const dir = existsSync('.local-names.json') ? JSON.parse(readFileSync('.local-names.json', 'utf8')) : Array.from({ length: 12 }, (_, i) => ({ 'Employee ID': `T${String(i + 1).padStart(3, '0')}`, Name: `Test Person ${String(i + 1).padStart(2, '0')}` }))
 await call('POST', '/api/company/admin/employees/import', { dryRun: false, onDuplicate: 'skip', rows: dir.map((d, i) => ({ 'Employee ID': d['Employee ID'] || `L${String(i + 1).padStart(3, '0')}`, Name: d.Name })) }, cookie)
 const codes = (await call('POST', '/api/company/admin/codes', undefined, cookie)).j.codes
-await call('PUT', '/api/company/admin/settings', { joinOpen: true, name: 'Company Secret Santa', exchangeDate: '2026-12-23', minBudget: 300, maxBudget: 500 }, cookie)
+await call('PUT', '/api/company/admin/settings', { joinOpen: true, name: 'Company Secret Santa', exchangeDate: '2026-12-22', minBudget: 300, maxBudget: 500 }, cookie)
 const roster = (await (await fetch(`${API}/api/company/roster`)).json()).people
 const lines = []
 for (const p of roster) { const c = codes.find((x) => x.employeeId === p.id || x.id === p.id || x.name === p.name)?.code; if (!c) continue; await call('POST', '/api/company/join', { employeeId: p.id, code: c }); lines.push(`${p.name}  code: ${c}`) }

@@ -92336,7 +92336,7 @@ async function claimAdmin(db, userId, setupCode, expected) {
       organizerId: userId,
       name: "Company Secret Santa",
       description: "Private company gift exchange.",
-      exchangeDate: `${(/* @__PURE__ */ new Date()).getUTCFullYear()}-12-23`,
+      exchangeDate: `${(/* @__PURE__ */ new Date()).getUTCFullYear()}-12-22`,
       currency: "INR",
       minBudget: 0,
       maxBudget: 0,

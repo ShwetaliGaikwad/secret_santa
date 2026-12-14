@@ -44,7 +44,7 @@ export async function claimAdmin(db: Db, userId: string, setupCode: string, expe
       return
     }
     const [g] = await tx.insert(groups).values({
-      organizerId: userId, name: 'Company Secret Santa', description: 'Private company gift exchange.', exchangeDate: `${new Date().getUTCFullYear()}-12-23`,
+      organizerId: userId, name: 'Company Secret Santa', description: 'Private company gift exchange.', exchangeDate: `${new Date().getUTCFullYear()}-12-22`,
       currency: 'INR', minBudget: 0, maxBudget: 0, status: 'open',
     }).returning()
     await tx.insert(companyEvent).values({ groupId: g.id, adminUserId: userId })

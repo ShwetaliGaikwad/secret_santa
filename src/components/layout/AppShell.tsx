@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link } from 'react-router-dom'
-import { Gift, MessageCircle, Home, ShieldCheck, ShoppingBag, Sparkles, Users } from 'lucide-react'
+import { Gift, Home, ShieldCheck, ShoppingBag, Sparkles, Users } from 'lucide-react'
 import { ChristmasNavbar } from './ChristmasNavbar'
 import { SnowfallBackground } from '@/components/christmas/SnowfallBackground'
 import { useMe } from '@/components/auth/RequireAuth'
@@ -11,7 +11,6 @@ const TABS = [
   { to: '/wishlist', label: 'Wishlist', Icon: Gift },
   { to: '/gift-shop', label: 'Shop', Icon: ShoppingBag },
   { to: '/gift-genie', label: 'Genie', Icon: Sparkles },
-  { to: '/messages', label: 'Chat', Icon: MessageCircle },
 ]
 
 export function AppShell() {
