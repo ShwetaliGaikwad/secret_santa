@@ -16,7 +16,7 @@ const point = (deg: number, r: number): [number, number] => {
  * Wheel preview, shown to signed-in participants on their Home page (never on the public landing page). Names come from the database through the API. START spins it for show only: the real
  * reveal uses the assignment already stored by the server.
  */
-export function WheelPreview({ embedded = false, locked = false }: { embedded?: boolean; locked?: boolean }) {
+export function WheelPreview({ embedded = false, locked = false, practice = false }: { embedded?: boolean; locked?: boolean; practice?: boolean }) {
   const reduce = useReducedMotion()
   const [turn, setTurn] = useState(0)
   const [spinning, setSpinning] = useState(false)
@@ -41,7 +41,7 @@ export function WheelPreview({ embedded = false, locked = false }: { embedded?: 
         <div>
           <h2 className="text-3xl sm:text-5xl">Spin the Wonder Wheel</h2>
           <p className="mt-3 font-semibold text-plum/75">
-            {locked ? 'Everyone on the wheel is listed here. Once the organizer runs the draw, you get ONE spin that shows your match. It cannot be changed or spun again.' : <>A joyful way to reveal your match. The wheel only <em>shows</em> a result the server already saved, so spinning again never changes who you got.</>}
+            {practice ? 'Everyone on the wheel is listed here. Try it out: this is only a practice spin for fun and does NOT decide your match. After the organizer runs the draw you get ONE real spin that shows your match, and it cannot be changed or spun again.' : locked ? 'Everyone on the wheel is listed here. Once the organizer runs the draw, you get ONE spin that shows your match. It cannot be changed or spun again.' : <>A joyful way to reveal your match. The wheel only <em>shows</em> a result the server already saved, so spinning again never changes who you got.</>}
           </p>
         </div>
         <div className="relative mx-auto w-full max-w-md pt-6">
@@ -74,7 +74,7 @@ export function WheelPreview({ embedded = false, locked = false }: { embedded?: 
             {loading ? 'Loading the participant names…'
               : error ? <>We could not load the names. <button type="button" className="font-bold text-coral underline" onClick={reload}>Try again</button></>
                 : names.length < 2 ? 'The names appear here as soon as the admin has loaded the employee list.'
-                  : locked ? 'The draw has not happened yet. Your one spin unlocks after the organizer runs the draw.' : winner ? `The wheel stopped on ${winner}. (This is a preview spin. Your real match is shown after the draw.)` : `${names.length} participants`}
+                  : practice && !winner ? 'Practice spin only. Your real match is revealed after the draw.' : locked ? 'The draw has not happened yet. Your one spin unlocks after the organizer runs the draw.' : winner ? `The wheel stopped on ${winner}. (Practice spin only. Your real match is shown after the draw.)` : `${names.length} participants`}
           </p>
         </div>
       </div>

@@ -55,7 +55,7 @@ function HomeWheel({ group }: { group: GroupSummary }) {
   const { data: detail } = useApi<GroupDetail>(drawn ? `/groups/${group.id}` : null)
   const { data: santa, loading, error } = useApi<{ drawn: boolean; receiver: { displayName: string; avatar: string } | null }>(drawn ? `/groups/${group.id}/my-santa` : null)
   const candidates = useRevealCandidates(detail?.members ?? [], detail?.myMemberId ?? null)
-  if (!drawn) return <div className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft"><WheelPreview embedded locked /></div>
+  if (!drawn) return <div className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft"><WheelPreview embedded practice /></div>
   if (loading || !detail) return <LoadingAnimation />
   if (error || !santa?.receiver) return <p role="alert" className="font-bold text-coral">We could not load your match. <button type="button" className="underline" onClick={() => invalidateAll()}>Try again</button></p>
   return (
