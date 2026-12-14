@@ -15,6 +15,7 @@ import companyRoutes from '../../worker/src/routes/company'
 import drawRoutes from '../../worker/src/routes/draw'
 import invitationRoutes from '../../worker/src/routes/invitations'
 import notesRoutes from '../../worker/src/routes/notes'
+import wishlistRoutes from '../../worker/src/routes/wishlist'
 import meRoutes from '../../worker/src/routes/me'
 import { sha256Hex } from '../../worker/src/utils/tokens'
 
@@ -98,6 +99,7 @@ beforeEach(async () => {
   app.route('/api/company', companyRoutes)
   app.route('/api/groups', drawRoutes)
   app.route('/api/groups', notesRoutes)
+  app.route('/api/groups', wishlistRoutes)
   app.route('/api/invitations', invitationRoutes)
   app.route('/api', meRoutes)
   app.onError(errorHandler)
@@ -246,6 +248,32 @@ describe('fixed assignments and the draw', () => {
     const gid = (await json(await call('admin', 'GET', '/company/admin/overview'))).groupId
     expect((await call('admin', 'POST', `/groups/${gid}/draw`)).status).toBe(403)
     expect(await db.select().from(assignments)).toHaveLength(0)
+  })
+  it('shows each giver the wishlist of their own recipient only, kept current, with a clean answer before spinning', async () => {
+    await openAndJoin(everyone)
+    const gid = await gidNow()
+    const as = (l: string, m: string, p: string, body?: unknown) => call(null, m, `/groups/${gid}${p}`, body, ENV, asGuest(l))
+    // Everybody saves two gift ideas before anyone spins.
+    for (const l of everyone) for (const t of [`${l} idea one`, `${l} idea two`]) expect((await as(l, 'POST', '/wishlist/items', { title: t })).status).toBe(201)
+    // Before spinning there is no recipient and no wishlist to read.
+    expect((await as(OTHERS[0], 'GET', '/my-santa/wishlist')).status).toBe(404)
+    expect((await draw()).status).toBe(200)
+    const pr = await pairs()
+    expect(pr).toHaveLength(everyone.length)
+    for (const [giver, receiver] of pr) {
+      const view = await json(await as(giver, 'GET', '/my-santa/wishlist'))
+      expect(view.items.map((i: { title: string }) => i.title)).toEqual([`${receiver} idea one`, `${receiver} idea two`])
+      expect(JSON.stringify(view)).not.toContain(`${giver} idea`)
+    }
+    // An edit by the recipient shows up for their giver straight away.
+    const [giver, receiver] = pr[0]
+    const mine = (await json(await as(receiver, 'GET', '/wishlist'))).items[0]
+    expect((await as(receiver, 'PUT', `/wishlist/items/${mine.id}`, { title: 'Updated idea' })).status).toBe(200)
+    expect((await json(await as(giver, 'GET', '/my-santa/wishlist'))).items.map((i: { title: string }) => i.title)).toContain('Updated idea')
+    // The giver cannot reach anyone else's list by changing ids, and signed-out visitors get nothing.
+    const foreign = (await db.select().from(wishlistItems)).find((i) => !i.title.startsWith(receiver) && !i.title.startsWith(giver) && i.title.includes('idea'))!
+    expect((await as(giver, 'PUT', `/my-santa/wishlist/${foreign.id}/reserve`, { reserved: true })).status).toBe(404)
+    expect((await call(null, 'GET', `/groups/${gid}/my-santa/wishlist`)).status).toBeGreaterThanOrEqual(400)
   })
   it('shows the admin only the matches that exist, and nobody else', async () => {
     await openAndJoin(everyone)

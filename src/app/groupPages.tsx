@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate, useOutletContext, useParams, Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import type { DraftExclusion, DraftParticipant, GroupDetail, GroupDraft, GroupSummary, JoinStatus, Member } from '@/types'
@@ -58,13 +58,23 @@ function HomeWheel({ group }: { group: GroupSummary }) {
   const { data: detail } = useApi<GroupDetail>(`/groups/${group.id}`)
   const { data: santa, loading, error } = useApi<MySanta>(`/groups/${group.id}/my-santa`)
   const candidates = useRevealCandidates(detail?.members ?? [], detail?.myMemberId ?? null)
+  const [revealed, setRevealed] = useState<MySanta['receiver']>(null)
+  const pending = useRef<MySanta['receiver']>(null) // held back until the wheel has stopped, so the name is not shown early
   if (loading || !detail) return <LoadingAnimation />
   if (error) return <p role="alert" className="font-bold text-coral">We could not load your wheel. <button type="button" className="underline" onClick={() => invalidateAll()}>Try again</button></p>
+  const mine = santa?.receiver ?? revealed
   return (
-    <section aria-labelledby="home-wheel" className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft">
-      <h2 id="home-wheel" className="mb-4 text-3xl">Spin the Wonder Wheel</h2>
-      <RevealExperience candidates={candidates} receiver={santa?.receiver ?? null} onSpin={spinOnServer(group.id)} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
-    </section>
+    <>
+      <section aria-labelledby="home-wheel" className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft">
+        <h2 id="home-wheel" className="mb-4 text-3xl">Spin the Wonder Wheel</h2>
+        <RevealExperience candidates={candidates} receiver={santa?.receiver ?? null} onSpin={async () => { const r = await spinOnServer(group.id)(); pending.current = r; return r }} onRevealed={() => setRevealed(pending.current)} storageKey={`ssw-reveal:${group.id}:${detail.myMemberId}`} />
+      </section>
+      <section aria-label="Your Secret Santa recipient's wishlist" className="rounded-[2.5rem] bg-white/70 p-6 shadow-soft">
+        {mine
+          ? <TheirWishlist groupId={group.id} currency={group.currency} title="🎁 Your Secret Santa Recipient's Wishlist" recipientName={mine.displayName} emptyText="Your Secret Santa recipient hasn't added any gift preferences yet. Check back later!" />
+          : <><h2 className="text-2xl">🎁 Your Secret Santa Recipient's Wishlist</h2><p className="mt-2 font-semibold text-plum/70">Recipient wishlists will become available after you spin the wheel.</p></>}
+      </section>
+    </>
   )
 }
 

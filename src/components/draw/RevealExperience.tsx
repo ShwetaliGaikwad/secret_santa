@@ -19,6 +19,8 @@ interface Props {
   onSpin?: () => Promise<RevealPerson>
   /** Remembers on this device that the one allowed spin was used, so the wheel cannot be spun again after reloading. */
   storageKey?: string
+  /** Called once the first spin has finished and the result is shown. */
+  onRevealed?: () => void
 }
 
 const point = (deg: number, r: number): [number, number] => {
@@ -30,7 +32,7 @@ const point = (deg: number, r: number): [number, number] => {
  * Pure visualization: the wheel always lands on the server-stored receiver. Each person gets ONE spin; afterwards
  * the wheel is locked and shows the same person. Nothing here can alter an assignment.
  */
-export function RevealExperience({ candidates, receiver: stored, onSpin, storageKey }: Props) {
+export function RevealExperience({ candidates, receiver: stored, onSpin, storageKey, onRevealed }: Props) {
   const reduce = useReducedMotion()
   const alreadyUsed = () => { try { return !!storageKey && localStorage.getItem(storageKey) === '1' } catch { return false } }
   const [used, setUsed] = useState(alreadyUsed) // one spin per person: afterwards the wheel is locked and just shows the result
@@ -62,8 +64,8 @@ export function RevealExperience({ candidates, receiver: stored, onSpin, storage
     if (!(await resolve())) { setSpinning(false); return }
     setOpen(false); setSpins((s) => s + 1)
   }
-  const skip = async () => { if (spinning || used) return; setSpinning(true); const ok = await resolve(); setSpinning(false); if (ok) { lock(); setOpen(true); setModal(true) } }
-  const settle = () => { setSpinning(false); if (spins > 0 && !used) { lock(); setOpen(true); setModal(true) } }
+  const skip = async () => { if (spinning || used) return; setSpinning(true); const ok = await resolve(); setSpinning(false); if (ok) { lock(); setOpen(true); setModal(true); onRevealed?.() } }
+  const settle = () => { setSpinning(false); if (spins > 0 && !used) { lock(); setOpen(true); setModal(true); onRevealed?.() } }
   const closeModal = useCallback(() => setModal(false), [])
 
   return (

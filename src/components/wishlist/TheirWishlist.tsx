@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom'
 import type { ShopGift } from '@/types/shop'
 
 /** The giver's view of their receiver's list. "Reserved" is visible only to the giver. */
-export function TheirWishlist({ groupId, currency }: { groupId: string; currency: string }) {
+export function TheirWishlist({ groupId, currency, title = 'Their wishlist', recipientName, emptyText = 'They have not added anything yet. Try the Gift Genie for ideas.' }: { groupId: string; currency: string; title?: string; recipientName?: string; emptyText?: string }) {
   const { data, loading, error } = useApi<{ items: GiverWishItem[]; shopGifts: ShopGift[]; shopShared: boolean }>(`/groups/${groupId}/my-santa/wishlist`)
   const [err, setErr] = useState('')
   const toggle = async (i: GiverWishItem) => {
@@ -19,10 +19,11 @@ export function TheirWishlist({ groupId, currency }: { groupId: string; currency
   if (loading) return <LoadingAnimation />
   return (
     <section className="space-y-3" aria-labelledby="their-wishlist">
-      <h2 id="their-wishlist" className="text-2xl">Their wishlist</h2>
+      <h2 id="their-wishlist" className="text-2xl">{title}</h2>
+      {recipientName && <p className="font-display text-xl font-bold text-lavender">{recipientName}</p>}
       {error && <p role="alert" className="font-bold text-coral">{error.message}</p>}
       {err && <p role="alert" className="font-bold text-coral">{err}</p>}
-      {data?.items.length === 0 && <p className="font-semibold text-plum/70">They have not added anything yet. Try the Gift Genie for ideas.</p>}
+      {data?.items.length === 0 && <p className="font-semibold text-plum/70">{emptyText}</p>}
       <p className="text-sm font-bold"><Link to={`/gift-shop?group=${groupId}&event=1`} className="text-lavender underline">Browse the Gift Shop within the event budget →</Link></p>
       <ul className="grid gap-3 md:grid-cols-2">
         {data?.items.map((i) => (
